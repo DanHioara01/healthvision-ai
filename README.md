@@ -15,7 +15,7 @@ Smart mobile-first food recognition and nutrition tracking web application built
 - `database.py` — SQLite schema (`Utilizatori`, `Alimente`, `Jurnal_Zilnic`, `Consum_Apa`), initialized completely empty (0 rows)
 - `groq_client.py` — Groq AI integration (`qwen/qwen3.8-27b` for Vision food scanning, `openai/gpt-oss-20b` for AI nutrition chat), configured via `.env` (`GROQ_API_KEY`)
 - `ai_classifier.py` — Multi-tier food image classifier (Groq Vision primary, TensorFlow/PyTorch MobileNetV2 & offline visual fallback)
-- `generate_assets.py` — Generates local circular meal images and demo food samples (`apple_sample.png`, `banana_sample.png`, `salad_sample.png`)
+- `generate_assets.py` — Generates local circular meal images and demo food samples (`apple_sample.jpg`, `banana_sample.jpg`, `salad_sample.jpg`)
 - `templates/index.html`, `static/css/style.css`, `static/js/app.js` — 5-tab mobile-first UI (`Home`, `Statistics`, `Scanner`, `AI Chat`, `Profile`)
 - `tests/test_api.py` — End-to-end API & workflow tests
 

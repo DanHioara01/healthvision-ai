@@ -25,7 +25,10 @@ PALETTE = {
 
 def _save_canvas(img: Image.Image, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.save(path, format="PNG")
+    if path.lower().endswith((".jpg", ".jpeg")):
+        img.save(path, format="JPEG", quality=88)
+    else:
+        img.save(path, format="PNG")
 
 
 def create_apple_sample(path: str) -> None:
@@ -134,9 +137,9 @@ def generate_all() -> None:
     create_meal_icon(os.path.join(IMAGES_DIR, "meal_lunch.png"), "lunch")
     create_meal_icon(os.path.join(IMAGES_DIR, "meal_dinner.png"), "dinner")
     create_meal_icon(os.path.join(IMAGES_DIR, "meal_snacks.png"), "snacks")
-    create_apple_sample(os.path.join(SAMPLES_DIR, "apple_sample.png"))
-    create_banana_sample(os.path.join(SAMPLES_DIR, "banana_sample.png"))
-    create_salad_sample(os.path.join(SAMPLES_DIR, "salad_sample.png"))
+    create_apple_sample(os.path.join(SAMPLES_DIR, "apple_sample.jpg"))
+    create_banana_sample(os.path.join(SAMPLES_DIR, "banana_sample.jpg"))
+    create_salad_sample(os.path.join(SAMPLES_DIR, "salad_sample.jpg"))
 
 
 if __name__ == "__main__":

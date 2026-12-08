@@ -375,7 +375,7 @@ def api_foods():
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
     """
-    Accept an uploaded image file (`image`) OR a `sample` filename (`apple_sample.png`, etc.),
+    Accept an uploaded image file (`image`) OR a `sample` filename (`apple_sample.jpg`, etc.),
     run MobileNetV2 classification, and query SQLite `Alimente` for per-100g nutrition.
     """
     image_bytes = None

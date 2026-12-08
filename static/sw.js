@@ -6,7 +6,7 @@
  * calories, water and journal data stay live.
  */
 
-const CACHE_NAME = 'healthvision-ai-v6';
+const CACHE_NAME = 'healthvision-ai-v7';
 
 const PRECACHE_URLS = [
   '/',
@@ -20,9 +20,9 @@ const PRECACHE_URLS = [
   '/static/images/meal_lunch.png',
   '/static/images/meal_dinner.png',
   '/static/images/meal_snacks.png',
-  '/static/samples/apple_sample.png',
-  '/static/samples/banana_sample.png',
-  '/static/samples/salad_sample.png',
+  '/static/samples/apple_sample.jpg',
+  '/static/samples/banana_sample.jpg',
+  '/static/samples/salad_sample.jpg',
 ];
 
 self.addEventListener('install', (event) => {

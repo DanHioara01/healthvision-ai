@@ -64,14 +64,14 @@ class HealthVisionEmptyDBTestCase(unittest.TestCase):
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "static",
             "samples",
-            "apple_sample.png",
+            "apple_sample.jpg",
         )
         with open(sample_path, "rb") as fh:
             img_bytes = fh.read()
 
         scan_res = self.client.post(
             "/api/scan",
-            data={"image": (io.BytesIO(img_bytes), "apple_sample.png")},
+            data={"image": (io.BytesIO(img_bytes), "apple_sample.jpg")},
             content_type="multipart/form-data",
         )
         self.assertEqual(scan_res.status_code, 200)
@@ -100,19 +100,20 @@ class HealthVisionEmptyDBTestCase(unittest.TestCase):
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "static",
             "samples",
-            "apple_sample.png",
+            "apple_sample.jpg",
         )
         with open(sample_path, "rb") as fh:
             img_bytes = fh.read()
 
         scan_res = self.client.post(
             "/api/scan",
-            data={"image": (io.BytesIO(img_bytes), "apple_sample.png")},
+            data={"image": (io.BytesIO(img_bytes), "apple_sample.jpg")},
             content_type="multipart/form-data",
         )
         self.assertEqual(scan_res.status_code, 200)
         scan_data = scan_res.get_json()
-        self.assertEqual(scan_data["predicted_food"].lower(), "apple")
+        # The vision model may return a finer label such as "Apple, Red Delicious".
+        self.assertIn("apple", scan_data["predicted_food"].lower())
 
         chat_res = self.client.post("/api/chat", json={"message": "Cat am voie sa mananc azi?"})
         self.assertEqual(chat_res.status_code, 200)
