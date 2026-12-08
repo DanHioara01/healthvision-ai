@@ -6,7 +6,7 @@
  * calories, water and journal data stay live.
  */
 
-const CACHE_NAME = 'healthvision-ai-v2';
+const CACHE_NAME = 'healthvision-ai-v3';
 
 const PRECACHE_URLS = [
   '/',

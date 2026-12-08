@@ -1387,7 +1387,8 @@ body {
   color: var(--silver);
 }
 
-.form-field input {
+.form-field input,
+.form-field select {
   border-radius: 11px;
   border: var(--border-subtle);
   background: var(--soft-bg);
@@ -1397,6 +1398,17 @@ body {
   font-weight: 600;
   color: var(--graphite);
   outline: none;
+}
+
+.form-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--silver) 50%),
+    linear-gradient(135deg, var(--silver) 50%, transparent 50%);
+  background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 13px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
 }
 
 .form-grid-2 {

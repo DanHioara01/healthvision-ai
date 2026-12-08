@@ -188,9 +188,8 @@ function applyScanResponse(data) {
   const resolvedFood = data.food || data.ai_nutrition || null;
   state.scannedFood = resolvedFood;
 
-  let engineLabel = "MobileNetV2 Active";
-  if (data.engine.includes("Groq")) engineLabel = "Groq Vision AI";
-  else if (data.engine.includes("TensorFlow")) engineLabel = "TF MobileNetV2";
+  let engineLabel = "On-device AI";
+  if (data.engine.includes("Groq")) engineLabel = "AI Vision";
   $("#scanner-engine-pill").textContent = engineLabel;
   $("#scan-confidence-badge").textContent = `${data.confidence}% confidence`;
 
@@ -546,6 +545,28 @@ async function sendChatMessage(message) {
 }
 
 /* ==================== SCREEN 5: PROFILE ==================== */
+/* Picking a fitness goal fills in the daily targets that fit it. */
+const GOAL_PRESETS = {
+  "Lose Weight": { kcal: 1600, water: 2500, carbs: 150, proteins: 130, fats: 55 },
+  "Lean & Toned": { kcal: 1800, water: 2500, carbs: 180, proteins: 140, fats: 60 },
+  "Balanced Nutrition": { kcal: 2000, water: 2000, carbs: 250, proteins: 140, fats: 65 },
+  "Maintain Weight": { kcal: 2200, water: 2500, carbs: 250, proteins: 150, fats: 70 },
+  "High Protein": { kcal: 2100, water: 2500, carbs: 150, proteins: 190, fats: 70 },
+  "Build Muscle": { kcal: 2600, water: 3000, carbs: 300, proteins: 180, fats: 80 },
+  "Athletic Performance": { kcal: 3000, water: 3500, carbs: 350, proteins: 190, fats: 90 },
+  "Keto / Low Carb": { kcal: 1900, water: 2500, carbs: 30, proteins: 130, fats: 145 },
+};
+
+function applyGoalPreset(goal) {
+  const preset = GOAL_PRESETS[goal];
+  if (!preset) return;
+  $("#prof-kcal").value = preset.kcal;
+  $("#prof-water").value = preset.water;
+  $("#prof-carbs").value = preset.carbs;
+  $("#prof-proteins").value = preset.proteins;
+  $("#prof-fats").value = preset.fats;
+}
+
 async function loadProfile() {
   const res = await fetch("/api/profile");
   const { user } = await res.json();
@@ -560,7 +581,14 @@ async function loadProfile() {
   $("#profile-display-name").textContent = user.nume;
   $("#profile-display-goal").textContent = user.obiectiv;
   $("#prof-name").value = user.nume;
-  $("#prof-goal").value = user.obiectiv;
+  const goalSelect = $("#prof-goal");
+  if (user.obiectiv && !GOAL_PRESETS[user.obiectiv]) {
+    const extraOption = document.createElement("option");
+    extraOption.value = user.obiectiv;
+    extraOption.textContent = user.obiectiv;
+    goalSelect.appendChild(extraOption);
+  }
+  goalSelect.value = user.obiectiv;
   $("#prof-kcal").value = user.tinta_calorii;
   $("#prof-water").value = user.tinta_apa_ml;
   $("#prof-carbs").value = user.tinta_carbohidrati;
@@ -662,6 +690,9 @@ document.addEventListener("DOMContentLoaded", () => {
     chip.addEventListener("click", () => sendChatMessage(chip.dataset.prompt));
   });
 
+  // Fitness goal presets fill in the daily targets
+  $("#prof-goal").addEventListener("change", (e) => applyGoalPreset(e.target.value));
+
   // Profile Form
   $("#profile-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -686,10 +717,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initial load
   loadDashboard();
-  fetch("/api/health")
-    .then((r) => r.json())
-    .then((h) => {
-      if (h.ai_engine) $("#header-ai-badge").textContent = h.ai_engine.split("·")[0].trim();
-    })
-    .catch(() => { });
 });

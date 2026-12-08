@@ -32,7 +32,6 @@
         </div>
         <div class="brand-text">
           <span class="brand-name">HealthVision AI</span>
-          <span class="brand-tag" id="header-ai-badge">Smart Nutrition</span>
         </div>
       </div>
 
@@ -156,7 +155,6 @@
         <div class="screen-intro">
           <div>
             <h1 class="screen-heading">AI Food Scanner</h1>
-            <p class="screen-sub">Groq Vision AI &amp; MobileNetV2 food classification</p>
           </div>
           <span class="ai-status-pill" id="scanner-engine-pill">AI Scanner Ready</span>
         </div>
@@ -385,7 +383,17 @@
             </div>
             <div class="form-field">
               <label for="prof-goal">Fitness Goal</label>
-              <input type="text" id="prof-goal" required />
+              <select id="prof-goal" required>
+                <option value="Lose Weight">Lose Weight</option>
+                <option value="Lean &amp; Toned">Lean &amp; Toned (Recomposition)</option>
+                <option value="Balanced Nutrition">Balanced Nutrition</option>
+                <option value="Maintain Weight">Maintain Weight</option>
+                <option value="High Protein">High Protein</option>
+                <option value="Build Muscle">Build Muscle</option>
+                <option value="Athletic Performance">Athletic Performance</option>
+                <option value="Keto / Low Carb">Keto / Low Carb</option>
+              </select>
+              <p class="profile-goal-sub">Changing the goal fills in the daily targets below.</p>
             </div>
             <div class="form-grid-2">
               <div class="form-field">
