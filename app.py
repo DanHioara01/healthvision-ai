@@ -1,0 +1,720 @@
+"""
+HealthVision AI - Flask REST API & Web Application Server.
+
+Endpoints:
+- GET  /                    -> Serves the mobile-first HealthVision AI web app
+- GET  /api/health          -> Health & AI engine status check
+- GET  /api/dashboard       -> Daily summary, macros, water intake, planned meals, and logs
+- POST /api/water           -> Adjust or set daily water intake
+- GET  /api/foods           -> List / search `Alimente` table
+- POST /api/foods           -> Add a custom food to `Alimente`
+- POST /api/scan            -> Classify uploaded image with MobileNetV2 & lookup SQLite nutrition
+- POST /api/journal         -> Save a scanned or manual meal entry into `Jurnal_Zilnic`
+- DELETE /api/journal/<id>  -> Remove a journal entry
+- GET  /api/statistics      -> Weekly & Yearly analytics + chronological daily meal breakdown
+- GET/PUT /api/profile      -> Read or update `Utilizatori` nutrition targets
+- POST /api/chat            -> Contextual AI nutrition assistant using live SQLite logs
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, timedelta
+from typing import Any, Dict, List
+
+from flask import Flask, jsonify, render_template, request
+
+from ai_classifier import get_classifier
+from database import get_connection, init_db
+from generate_assets import generate_all
+from groq_client import GROQ_CHAT_MODEL, GROQ_VISION_MODEL, chat_nutrition_coach, is_groq_configured
+
+app = Flask(__name__, static_folder="static", template_folder="templates")
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024  # 12 MB upload limit
+
+MEAL_TARGETS = {
+    "Breakfast": {"recommended_kcal": 450, "subtitle": "Energizing start", "image": "/static/images/meal_breakfast.png"},
+    "Lunch": {"recommended_kcal": 700, "subtitle": "Balanced midday fuel", "image": "/static/images/meal_lunch.png"},
+    "Dinner": {"recommended_kcal": 600, "subtitle": "Light & restorative", "image": "/static/images/meal_dinner.png"},
+    "Snacks": {"recommended_kcal": 250, "subtitle": "Mindful bites", "image": "/static/images/meal_snacks.png"},
+}
+
+
+def _bootstrap() -> None:
+    init_db()
+    if not os.path.exists(os.path.join(app.static_folder, "images", "meal_breakfast.png")):
+        generate_all()
+
+
+_bootstrap()
+
+
+DEFAULT_USER = {
+    "id": None,
+    "nume": "Guest User",
+    "email": "user@healthvision.ai",
+    "tinta_calorii": 2000,
+    "tinta_carbohidrati": 250,
+    "tinta_proteine": 140,
+    "tinta_grasimi": 65,
+    "tinta_apa_ml": 2000,
+    "obiectiv": "Balanced Nutrition",
+}
+
+
+def _get_active_user(conn, create_if_missing: bool = False) -> Dict[str, Any]:
+    row = conn.execute("SELECT * FROM Utilizatori ORDER BY id ASC LIMIT 1").fetchone()
+    if row:
+        return dict(row)
+    if not create_if_missing:
+        return dict(DEFAULT_USER)
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO Utilizatori (nume, email, tinta_calorii, tinta_carbohidrati, tinta_proteine, tinta_grasimi, tinta_apa_ml, obiectiv)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            DEFAULT_USER["nume"],
+            DEFAULT_USER["email"],
+            DEFAULT_USER["tinta_calorii"],
+            DEFAULT_USER["tinta_carbohidrati"],
+            DEFAULT_USER["tinta_proteine"],
+            DEFAULT_USER["tinta_grasimi"],
+            DEFAULT_USER["tinta_apa_ml"],
+            DEFAULT_USER["obiectiv"],
+        ),
+    )
+    conn.commit()
+    created = conn.execute("SELECT * FROM Utilizatori WHERE id = ?", (cur.lastrowid,)).fetchone()
+    return dict(created)
+
+
+def _compute_day_totals(conn, user_id: int | None, target_date: str) -> Dict[str, Any]:
+    if user_id is None:
+        return {
+            "date": target_date,
+            "calories": 0,
+            "carbs": 0.0,
+            "proteins": 0.0,
+            "fats": 0.0,
+            "water_ml": 0,
+            "meals_kcal": {m: 0 for m in MEAL_TARGETS},
+            "entries": [],
+        }
+    rows = conn.execute(
+        """
+        SELECT
+            j.id AS log_id,
+            j.gramaj_portie,
+            j.masa,
+            j.data,
+            j.creat_la,
+            a.id AS food_id,
+            a.nume AS food_name,
+            a.calorii_100g,
+            a.proteine_100g,
+            a.carbohidrati_100g,
+            a.grasimi_100g,
+            a.categorie
+        FROM Jurnal_Zilnic j
+        JOIN Alimente a ON a.id = j.id_aliment
+        WHERE j.id_utilizator = ? AND j.data = ?
+        ORDER BY j.id DESC
+        """,
+        (user_id, target_date),
+    ).fetchall()
+
+    total_kcal = 0.0
+    total_carbs = 0.0
+    total_proteins = 0.0
+    total_fats = 0.0
+    meals_kcal = {m: 0.0 for m in MEAL_TARGETS}
+    entries: List[Dict[str, Any]] = []
+
+    for r in rows:
+        factor = float(r["gramaj_portie"]) / 100.0
+        kcal = round(r["calorii_100g"] * factor, 1)
+        carbs = round(r["carbohidrati_100g"] * factor, 1)
+        proteins = round(r["proteine_100g"] * factor, 1)
+        fats = round(r["grasimi_100g"] * factor, 1)
+
+        total_kcal += kcal
+        total_carbs += carbs
+        total_proteins += proteins
+        total_fats += fats
+        if r["masa"] in meals_kcal:
+            meals_kcal[r["masa"]] += kcal
+
+        entries.append(
+            {
+                "id": r["log_id"],
+                "food_id": r["food_id"],
+                "food_name": r["food_name"],
+                "grams": round(r["gramaj_portie"], 1),
+                "meal": r["masa"],
+                "calories": round(kcal),
+                "carbs": carbs,
+                "proteins": proteins,
+                "fats": fats,
+                "category": r["categorie"],
+            }
+        )
+
+    water_row = conn.execute(
+        "SELECT cantitate_ml FROM Consum_Apa WHERE id_utilizator = ? AND data = ?",
+        (user_id, target_date),
+    ).fetchone()
+    water_ml = int(water_row["cantitate_ml"]) if water_row else 0
+
+    return {
+        "date": target_date,
+        "calories": round(total_kcal),
+        "carbs": round(total_carbs, 1),
+        "proteins": round(total_proteins, 1),
+        "fats": round(total_fats, 1),
+        "water_ml": water_ml,
+        "meals_kcal": {k: round(v) for k, v in meals_kcal.items()},
+        "entries": entries,
+    }
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/health", methods=["GET"])
+def api_health():
+    clf = get_classifier()
+    groq_active = is_groq_configured()
+    engine = f"Groq Vision ({GROQ_VISION_MODEL}) + Chat ({GROQ_CHAT_MODEL})" if groq_active else clf.engine_name
+    return jsonify(
+        {
+            "status": "ok",
+            "groq_enabled": groq_active,
+            "ai_engine": engine,
+            "fallback_engine": clf.engine_name,
+            "today": date.today().isoformat(),
+        }
+    )
+
+
+@app.route("/api/dashboard", methods=["GET"])
+def api_dashboard():
+    target_date = request.args.get("date") or date.today().isoformat()
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn)
+        totals = _compute_day_totals(conn, user["id"], target_date)
+
+        # Scale meal calorie recommendations proportionally to user's daily calorie target
+        base_sum = sum(m["recommended_kcal"] for m in MEAL_TARGETS.values())
+        scale = user["tinta_calorii"] / base_sum if base_sum else 1.0
+
+        planned_meals = []
+        for meal_name, meta in MEAL_TARGETS.items():
+            planned_meals.append(
+                {
+                    "meal": meal_name,
+                    "recommended_kcal": round(meta["recommended_kcal"] * scale),
+                    "logged_kcal": totals["meals_kcal"].get(meal_name, 0),
+                    "subtitle": meta["subtitle"],
+                    "image": meta["image"],
+                }
+            )
+
+        notifications = []
+        remaining_kcal = user["tinta_calorii"] - totals["calories"]
+        if totals["water_ml"] < user["tinta_apa_ml"]:
+            notifications.append(
+                {
+                    "id": "water",
+                    "type": "warm",
+                    "title": "Hydration reminder",
+                    "message": f"Drink {user['tinta_apa_ml'] - totals['water_ml']} ml more to hit your daily water goal.",
+                }
+            )
+        if remaining_kcal > 0:
+            notifications.append(
+                {
+                    "id": "kcal",
+                    "type": "teal",
+                    "title": "Daily calorie budget",
+                    "message": f"You have {remaining_kcal} kcal remaining today. Try scanning your next meal!",
+                }
+            )
+        else:
+            notifications.append(
+                {
+                    "id": "kcal_over",
+                    "type": "warm",
+                    "title": "Calorie target reached",
+                    "message": "You have reached your daily calorie target. Choose lighter snacks if hungry.",
+                }
+            )
+
+        return jsonify(
+            {
+                "user": user,
+                "summary": totals,
+                "planned_meals": planned_meals,
+                "notifications": notifications,
+            }
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/api/water", methods=["POST"])
+def api_water():
+    payload = request.get_json(silent=True) or {}
+    target_date = payload.get("date") or date.today().isoformat()
+    delta_ml = payload.get("delta_ml")
+    set_ml = payload.get("cantitate_ml")
+
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn, create_if_missing=True)
+        row = conn.execute(
+            "SELECT cantitate_ml FROM Consum_Apa WHERE id_utilizator = ? AND data = ?",
+            (user["id"], target_date),
+        ).fetchone()
+        current = int(row["cantitate_ml"]) if row else 0
+
+        if set_ml is not None:
+            new_val = max(0, min(6000, int(set_ml)))
+        else:
+            step = int(delta_ml) if delta_ml is not None else 250
+            new_val = max(0, min(6000, current + step))
+
+        conn.execute(
+            """
+            INSERT INTO Consum_Apa (id_utilizator, cantitate_ml, data)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id_utilizator, data) DO UPDATE SET cantitate_ml = excluded.cantitate_ml
+            """,
+            (user["id"], new_val, target_date),
+        )
+        conn.commit()
+        return jsonify({"date": target_date, "water_ml": new_val, "target_ml": user["tinta_apa_ml"]})
+    finally:
+        conn.close()
+
+
+@app.route("/api/foods", methods=["GET", "POST"])
+def api_foods():
+    conn = get_connection()
+    try:
+        if request.method == "GET":
+            q = (request.args.get("q") or "").strip().lower()
+            if q:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM Alimente
+                    WHERE LOWER(nume) LIKE ? OR LOWER(categorie) LIKE ? OR LOWER(eticheta_ai) LIKE ?
+                    ORDER BY nume ASC
+                    """,
+                    (f"%{q}%", f"%{q}%", f"%{q}%"),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM Alimente ORDER BY nume ASC").fetchall()
+            return jsonify({"foods": [dict(r) for r in rows]})
+
+        payload = request.get_json(silent=True) or {}
+        name = (payload.get("nume") or "").strip()
+        if not name:
+            return jsonify({"error": "Food name is required."}), 400
+
+        cal = float(payload.get("calorii_100g", 0))
+        prot = float(payload.get("proteine_100g", 0))
+        carbs = float(payload.get("carbohidrati_100g", 0))
+        fats = float(payload.get("grasimi_100g", 0))
+        cat = (payload.get("categorie") or "Custom").strip()
+
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO Alimente (nume, eticheta_ai, calorii_100g, proteine_100g, carbohidrati_100g, grasimi_100g, categorie)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (name, name.lower().replace(" ", "_"), cal, prot, carbs, fats, cat),
+        )
+        conn.commit()
+        created = conn.execute("SELECT * FROM Alimente WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return jsonify({"food": dict(created)}), 201
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+    finally:
+        conn.close()
+
+
+@app.route("/api/scan", methods=["POST"])
+def api_scan():
+    """
+    Accept an uploaded image file (`image`) OR a `sample` filename (`apple_sample.png`, etc.),
+    run MobileNetV2 classification, and query SQLite `Alimente` for per-100g nutrition.
+    """
+    image_bytes = None
+    filename_hint = ""
+
+    if "image" in request.files and request.files["image"].filename:
+        file_storage = request.files["image"]
+        filename_hint = file_storage.filename
+        image_bytes = file_storage.read()
+    elif request.is_json:
+        payload = request.get_json(silent=True) or {}
+        sample_name = os.path.basename(payload.get("sample", ""))
+        sample_path = os.path.join(app.static_folder, "samples", sample_name)
+        if sample_name and os.path.isfile(sample_path):
+            filename_hint = sample_name
+            with open(sample_path, "rb") as fh:
+                image_bytes = fh.read()
+
+    if not image_bytes:
+        return jsonify({"error": "Please upload a food image or choose a sample photo."}), 400
+
+    conn = get_connection()
+    try:
+        foods = conn.execute("SELECT * FROM Alimente ORDER BY nume ASC").fetchall()
+        food_by_name = {r["nume"]: dict(r) for r in foods}
+        food_by_lower = {r["nume"].lower(): dict(r) for r in foods}
+        ai_tags_by_food = {r["nume"]: r["eticheta_ai"] for r in foods}
+
+        classifier = get_classifier()
+        prediction = classifier.classify(
+            image_bytes=image_bytes,
+            available_foods=list(food_by_name.keys()),
+            filename_hint=filename_hint,
+            ai_tags_by_food=ai_tags_by_food,
+        )
+
+        matched_food = food_by_lower.get(prediction["predicted_food"].lower())
+
+        alternatives = []
+        for alt in prediction.get("alternatives", []):
+            f_row = food_by_lower.get(alt["food_name"].lower())
+            if f_row:
+                alternatives.append(
+                    {
+                        "confidence": alt["confidence"],
+                        "food": f_row,
+                    }
+                )
+
+        return jsonify(
+            {
+                "engine": prediction["engine"],
+                "predicted_food": prediction["predicted_food"],
+                "found_in_db": matched_food is not None,
+                "confidence": prediction["confidence"],
+                "estimated_grams": prediction.get("estimated_grams", 100),
+                "raw_label": prediction["raw_label"],
+                "food": matched_food,
+                "ai_nutrition": prediction.get("ai_nutrition"),
+                "alternatives": alternatives,
+            }
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/api/journal", methods=["POST"])
+def api_journal_add():
+    payload = request.get_json(silent=True) or {}
+    food_id = payload.get("id_aliment")
+    food_data = payload.get("food_data")
+    grams = float(payload.get("gramaj_portie", 100))
+    meal = payload.get("masa", "Snacks")
+    entry_date = payload.get("data") or date.today().isoformat()
+
+    if meal not in MEAL_TARGETS:
+        return jsonify({"error": "Invalid meal type."}), 400
+    if grams <= 0 or (not food_id and not isinstance(food_data, dict)):
+        return jsonify({"error": "Valid food ID or food data and portion weight (g) are required."}), 400
+
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn, create_if_missing=True)
+
+        if not food_id and isinstance(food_data, dict):
+            name = str(food_data.get("nume") or "").strip()
+            if not name:
+                return jsonify({"error": "Food name is required."}), 400
+            existing = conn.execute(
+                "SELECT id FROM Alimente WHERE LOWER(nume) = LOWER(?)", (name,)
+            ).fetchone()
+            if existing:
+                food_id = existing["id"]
+            else:
+                cur_food = conn.cursor()
+                cur_food.execute(
+                    """
+                    INSERT INTO Alimente (nume, eticheta_ai, calorii_100g, proteine_100g, carbohidrati_100g, grasimi_100g, categorie)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        name,
+                        name.lower().replace(" ", "_"),
+                        float(food_data.get("calorii_100g", 0)),
+                        float(food_data.get("proteine_100g", 0)),
+                        float(food_data.get("carbohidrati_100g", 0)),
+                        float(food_data.get("grasimi_100g", 0)),
+                        str(food_data.get("categorie") or "AI Scanned").strip(),
+                    ),
+                )
+                food_id = cur_food.lastrowid
+
+        food = conn.execute("SELECT * FROM Alimente WHERE id = ?", (int(food_id),)).fetchone()
+        if not food:
+            return jsonify({"error": "Food item not found."}), 404
+
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO Jurnal_Zilnic (id_utilizator, id_aliment, gramaj_portie, masa, data)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user["id"], int(food_id), grams, meal, entry_date),
+        )
+        conn.commit()
+        totals = _compute_day_totals(conn, user["id"], entry_date)
+        return jsonify({"message": "Meal entry saved.", "entry_id": cur.lastrowid, "id_aliment": int(food_id), "summary": totals}), 201
+    finally:
+        conn.close()
+
+
+@app.route("/api/journal/<int:entry_id>", methods=["DELETE"])
+def api_journal_delete(entry_id: int):
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn)
+        if user["id"] is not None:
+            conn.execute(
+                "DELETE FROM Jurnal_Zilnic WHERE id = ? AND id_utilizator = ?",
+                (entry_id, user["id"]),
+            )
+            conn.commit()
+        return jsonify({"deleted": True, "id": entry_id})
+    finally:
+        conn.close()
+
+
+@app.route("/api/statistics", methods=["GET"])
+def api_statistics():
+    period = (request.args.get("period") or "weekly").lower()
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn)
+        today = date.today()
+        today_totals = _compute_day_totals(conn, user["id"], today.isoformat())
+
+        # Fetch daily aggregates per meal
+        rows = (
+            conn.execute(
+                """
+                SELECT
+                    j.data,
+                    j.masa,
+                    SUM((j.gramaj_portie / 100.0) * a.calorii_100g) AS kcal
+                FROM Jurnal_Zilnic j
+                JOIN Alimente a ON a.id = j.id_aliment
+                WHERE j.id_utilizator = ?
+                GROUP BY j.data, j.masa
+                ORDER BY j.data DESC
+                """,
+                (user["id"],),
+            ).fetchall()
+            if user["id"] is not None
+            else []
+        )
+
+        day_map: Dict[str, Dict[str, float]] = {}
+        for r in rows:
+            d_str = r["data"]
+            if d_str not in day_map:
+                day_map[d_str] = {"Breakfast": 0.0, "Lunch": 0.0, "Dinner": 0.0, "Snacks": 0.0, "total": 0.0}
+            kcal = float(r["kcal"] or 0.0)
+            day_map[d_str][r["masa"]] = round(kcal)
+            day_map[d_str]["total"] += kcal
+
+        # Weekly chart: last 7 days ending today (Mon..Sun or rolling 7 days)
+        weekly_series = []
+        for offset in range(-6, 1):
+            d = today + timedelta(days=offset)
+            d_str = d.isoformat()
+            total_day = round(day_map.get(d_str, {}).get("total", 0))
+            weekly_series.append(
+                {
+                    "date": d_str,
+                    "label": d.strftime("%a"),
+                    "full_label": d.strftime("%a, %d %b %Y"),
+                    "calories": total_day,
+                    "is_today": offset == 0,
+                }
+            )
+
+        # Yearly chart: 12 months of current year (daily average per logged day)
+        month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        yearly_series = []
+        for m_idx in range(1, 13):
+            prefix = f"{today.year}-{m_idx:02d}-"
+            month_days = [vals["total"] for d_str, vals in day_map.items() if d_str.startswith(prefix)]
+            avg_kcal = round(sum(month_days) / len(month_days)) if month_days else 0
+            yearly_series.append(
+                {
+                    "month": m_idx,
+                    "label": month_names[m_idx - 1],
+                    "calories": avg_kcal,
+                    "is_current": m_idx == today.month,
+                }
+            )
+
+        # Chronological history list (Details Summary)
+        history_days = []
+        for d_str in sorted(day_map.keys(), reverse=True)[:14]:
+            dt = datetime.strptime(d_str, "%Y-%m-%d").date()
+            meals = day_map[d_str]
+            history_days.append(
+                {
+                    "date": d_str,
+                    "display_date": dt.strftime("%a, %d %b %Y"),
+                    "total_kcal": round(meals["total"]),
+                    "Breakfast": round(meals["Breakfast"]),
+                    "Lunch": round(meals["Lunch"]),
+                    "Dinner": round(meals["Dinner"]),
+                    "Snacks": round(meals["Snacks"]),
+                }
+            )
+
+        series = yearly_series if period == "yearly" else weekly_series
+        active_vals = [pt["calories"] for pt in series if pt["calories"] > 0]
+        avg_calories = round(sum(active_vals) / len(active_vals)) if active_vals else 0
+
+        return jsonify(
+            {
+                "period": period,
+                "target_calories": user["tinta_calorii"],
+                "today_calories": today_totals["calories"],
+                "average_calories": avg_calories,
+                "chart": series,
+                "history": history_days,
+            }
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/api/profile", methods=["GET", "PUT"])
+def api_profile():
+    conn = get_connection()
+    try:
+        if request.method == "GET":
+            user = _get_active_user(conn)
+            return jsonify({"user": user})
+
+        user = _get_active_user(conn, create_if_missing=True)
+
+        payload = request.get_json(silent=True) or {}
+        nume = (payload.get("nume") or user["nume"]).strip()
+        obiectiv = (payload.get("obiectiv") or user["obiectiv"]).strip()
+        tinta_calorii = max(1000, min(6000, int(payload.get("tinta_calorii", user["tinta_calorii"]))))
+        tinta_carbs = max(20, min(800, int(payload.get("tinta_carbohidrati", user["tinta_carbohidrati"]))))
+        tinta_prot = max(20, min(400, int(payload.get("tinta_proteine", user["tinta_proteine"]))))
+        tinta_fats = max(15, min(300, int(payload.get("tinta_grasimi", user["tinta_grasimi"]))))
+        tinta_apa = max(500, min(6000, int(payload.get("tinta_apa_ml", user["tinta_apa_ml"]))))
+
+        conn.execute(
+            """
+            UPDATE Utilizatori
+            SET nume = ?, obiectiv = ?, tinta_calorii = ?, tinta_carbohidrati = ?,
+                tinta_proteine = ?, tinta_grasimi = ?, tinta_apa_ml = ?
+            WHERE id = ?
+            """,
+            (nume, obiectiv, tinta_calorii, tinta_carbs, tinta_prot, tinta_fats, tinta_apa, user["id"]),
+        )
+        conn.commit()
+        updated = _get_active_user(conn)
+        return jsonify({"user": updated, "message": "Profile targets updated."})
+    finally:
+        conn.close()
+
+
+@app.route("/api/chat", methods=["POST"])
+def api_chat():
+    """Context-aware Groq AI nutrition coach grounded in the user's real SQLite daily totals."""
+    payload = request.get_json(silent=True) or {}
+    raw_message = (payload.get("message") or "").strip()
+    history = payload.get("history") if isinstance(payload.get("history"), list) else []
+    if not raw_message:
+        return jsonify({"reply": "Ask me about your remaining calories, macro balance, hydration, or meal ideas for today."})
+
+    conn = get_connection()
+    try:
+        user = _get_active_user(conn)
+        today_str = date.today().isoformat()
+        totals = _compute_day_totals(conn, user["id"], today_str)
+
+        groq_reply = chat_nutrition_coach(
+            message=raw_message,
+            context={"user": user, "summary": totals},
+            history=history,
+        )
+        if groq_reply is not None:
+            return jsonify(groq_reply)
+
+        message = raw_message.lower()
+        rem_kcal = user["tinta_calorii"] - totals["calories"]
+        rem_prot = round(user["tinta_proteine"] - totals["proteins"], 1)
+        rem_water = max(0, user["tinta_apa_ml"] - totals["water_ml"])
+
+        if any(w in message for w in ["water", "apa", "apă", "hydrat", "drink"]):
+            reply = (
+                f"You've logged {totals['water_ml']} ml out of your {user['tinta_apa_ml']} ml daily goal. "
+                + (
+                    f"Try drinking {rem_water} ml more spread across the rest of the day—a 250 ml glass before dinner helps digestion and satiety."
+                    if rem_water > 0
+                    else "Awesome job—you've already reached your hydration target for today!"
+                )
+            )
+        elif any(w in message for w in ["protein", "proteine", "muscle", "macro"]):
+            reply = (
+                f"So far today: {totals['proteins']}g protein (target {user['tinta_proteine']}g), "
+                f"{totals['carbs']}g carbs (target {user['tinta_carbohidrati']}g), and "
+                f"{totals['fats']}g fats (target {user['tinta_grasimi']}g). "
+                + (
+                    f"To close your {max(0, rem_prot)}g protein gap cleanly, consider 180g Grilled Chicken Breast (~56g protein) or 200g Greek Yogurt (~20g protein)."
+                    if rem_prot > 10
+                    else "Your protein intake is right on track!"
+                )
+            )
+        elif any(w in message for w in ["dinner", "cina", "cină", "lunch", "breakfast", "eat", "meal", "suggest", "snack", "mănânc", "masa"]):
+            if rem_kcal > 450:
+                reply = (
+                    f"You have {rem_kcal} kcal remaining today. A balanced option would be Salmon Fillet (180g, 374 kcal) "
+                    f"paired with Steamed Broccoli (150g, 51 kcal) and Sweet Potato (180g, 155 kcal) — ~580 kcal total with high protein and healthy fats."
+                )
+            elif rem_kcal > 100:
+                reply = (
+                    f"You have {rem_kcal} kcal left in today's budget. A crisp Apple (150g, 78 kcal) with Greek Yogurt (150g, 89 kcal) "
+                    f"is light, refreshing, and keeps you right inside your goal."
+                )
+            else:
+                reply = (
+                    f"You're at {totals['calories']} / {user['tinta_calorii']} kcal today. "
+                    "If you're still hungry, opt for Steamed Broccoli or herbal tea to stay comfortable without overshooting your budget."
+                )
+        else:
+            reply = (
+                f"Today's snapshot ({today_str}): {totals['calories']} / {user['tinta_calorii']} kcal consumed "
+                f"({max(0, rem_kcal)} kcal remaining). Macros: {totals['carbs']}g carbs, {totals['proteins']}g protein, {totals['fats']}g fats. "
+                f"Water: {totals['water_ml']} / {user['tinta_apa_ml']} ml. Ask me for dinner ideas, protein tips, or hydration advice!"
+            )
+
+        return jsonify({"reply": reply, "model": "Local Fallback Coach"})
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)

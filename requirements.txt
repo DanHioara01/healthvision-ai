@@ -1,0 +1,7 @@
+Flask>=3.0.0
+numpy>=1.26.0
+Pillow>=10.0.0
+requests>=2.31.0
+gunicorn>=21.2.0
+# Optional TensorFlow MobileNetV2 (supported on Python 3.10-3.12):
+# tensorflow>=2.15.0

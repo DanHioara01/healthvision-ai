@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HealthVision AI — Smart Food Recognition &amp; Nutrition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="8" fill="#333232" />
+            <path d="M14 7C10.5 7 8 10 8 13.5C8 17.5 11.5 20.5 14 21C16.5 20.5 20 17.5 20 13.5C20 10 17.5 7 14 7Z" fill="#9ABCA7" />
+            <circle cx="14" cy="13.5" r="2.5" fill="#FFFFFF" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">HealthVision AI</span>
+          <span class="brand-tag" id="header-ai-badge">Smart Nutrition</span>
+        </div>
+      </div>
+
+      <button class="icon-btn notif-btn" id="btn-notifications" aria-label="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="notif-dot" id="notif-dot"></span>
+      </button>
+    </header>
+
+    <!-- Notification Dropdown Panel -->
+    <div class="notif-drawer hidden" id="notif-drawer">
+      <div class="notif-drawer-header">
+        <span>Smart Alerts</span>
+        <button class="text-btn" id="btn-close-notif">Close</button>
+      </div>
+      <div class="notif-list" id="notif-list"></div>
+    </div>
+
+    <!-- Main Scrollable Screen Viewport -->
+    <main class="screens-viewport">
+      <!-- ==================== SCREEN 1: HOME ==================== -->
+      <section class="screen active" id="screen-home" aria-label="Home">
+        <!-- Daily Progress Card -->
+        <article class="card progress-card">
+          <div class="card-top-row">
+            <div>
+              <span class="eyebrow-label" id="home-date-label">Today</span>
+              <h1 class="card-title">Daily Progress</h1>
+            </div>
+            <div class="kcal-pill">
+              <span id="home-kcal-consumed">0</span>
+              <span class="kcal-sep">/</span>
+              <span id="home-kcal-target">2000</span>
+              <span class="kcal-unit">Kcal</span>
+            </div>
+          </div>
+
+          <div class="progress-track-lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill-teal" id="home-kcal-bar" style="width: 0%"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="home-kcal-remaining">2000 kcal remaining</span>
+            <span id="home-kcal-percent">0%</span>
+          </div>
+
+          <!-- 3 Macro Mini-Cards -->
+          <div class="macro-grid-3">
+            <div class="macro-mini-card">
+              <div class="macro-dot blush"></div>
+              <span class="macro-label">Carbs</span>
+              <strong class="macro-value" id="home-carbs-val">0g</strong>
+              <span class="macro-target" id="home-carbs-target">of 250g</span>
+              <div class="macro-mini-bar"><span class="fill-blush" id="home-carbs-bar" style="width:0%"></span></div>
+            </div>
+            <div class="macro-mini-card">
+              <div class="macro-dot teal"></div>
+              <span class="macro-label">Proteins</span>
+              <strong class="macro-value" id="home-proteins-val">0g</strong>
+              <span class="macro-target" id="home-proteins-target">of 140g</span>
+              <div class="macro-mini-bar"><span class="fill-teal" id="home-proteins-bar" style="width:0%"></span></div>
+            </div>
+            <div class="macro-mini-card">
+              <div class="macro-dot almond"></div>
+              <span class="macro-label">Fats</span>
+              <strong class="macro-value" id="home-fats-val">0g</strong>
+              <span class="macro-target" id="home-fats-target">of 65g</span>
+              <div class="macro-mini-bar"><span class="fill-almond" id="home-fats-bar" style="width:0%"></span></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Water Intake Card -->
+        <article class="card water-card">
+          <div class="water-left">
+            <div class="water-icon-wrap" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="section-subtitle">Log Water Intake</h2>
+              <p class="water-readout">
+                <strong id="home-water-val">500</strong>
+                <span class="muted"> / <span id="home-water-target">2000</span> ml</span>
+              </p>
+              <div class="water-mini-track">
+                <div class="water-mini-fill" id="home-water-bar" style="width: 25%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="water-controls">
+            <button class="circle-step-btn outline" id="btn-water-minus" aria-label="Decrease water by 250ml">&minus;</button>
+            <button class="circle-step-btn solid" id="btn-water-plus" aria-label="Increase water by 250ml">+</button>
+          </div>
+        </article>
+
+        <!-- Planned Meals 2x2 Grid -->
+        <div class="section-header-row">
+          <h2 class="section-title">Planned Meals</h2>
+          <button class="text-btn" id="btn-go-scanner-shortcut">Scan Food &rarr;</button>
+        </div>
+        <div class="meals-grid-2x2" id="planned-meals-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Today's Logged Foods -->
+        <div class="section-header-row">
+          <h2 class="section-title">Today's Log</h2>
+          <span class="muted-count" id="home-log-count">0 items</span>
+        </div>
+        <div class="card log-list-card" id="home-log-list">
+          <p class="empty-hint">No meals logged yet today. Tap + or Scanner to add.</p>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: SCANNER ==================== -->
+      <section class="screen" id="screen-scanner" aria-label="AI Food Scanner">
+        <div class="screen-intro">
+          <div>
+            <h1 class="screen-heading">AI Food Scanner</h1>
+            <p class="screen-sub">Groq Vision AI &amp; MobileNetV2 food classification</p>
+          </div>
+          <span class="ai-status-pill" id="scanner-engine-pill">AI Scanner Ready</span>
+        </div>
+
+        <!-- Camera Viewfinder -->
+        <div class="viewfinder-card">
+          <div class="viewfinder-frame" id="viewfinder-frame">
+            <!-- White Corner Brackets -->
+            <span class="vf-corner tl"></span>
+            <span class="vf-corner tr"></span>
+            <span class="vf-corner bl"></span>
+            <span class="vf-corner br"></span>
+
+            <video id="camera-video" class="vf-media hidden" autoplay playsinline muted></video>
+            <img id="scanner-preview-img" class="vf-media hidden" alt="Scanned food preview" />
+
+            <div class="vf-placeholder" id="vf-placeholder">
+              <div class="vf-pulse-ring">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
+              <p class="vf-hint-title">Upload or capture a food photo</p>
+              <p class="vf-hint-sub">Try the Apple demo below or pick any image</p>
+            </div>
+
+            <div class="vf-scan-overlay hidden" id="vf-scan-overlay">
+              <div class="scan-line"></div>
+              <span class="scan-status-text">Analyzing with Vision AI...</span>
+            </div>
+          </div>
+
+          <!-- Upload / Camera / Sample Controls -->
+          <div class="scanner-source-bar">
+            <label class="source-btn" for="food-file-input">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload Photo
+            </label>
+            <input type="file" id="food-file-input" accept="image/*" class="hidden" />
+
+            <button class="source-btn" id="btn-live-camera" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span id="btn-live-camera-text">Live Camera</span>
+            </button>
+
+            <button class="source-btn accent hidden" id="btn-capture-frame" type="button">Capture</button>
+          </div>
+
+          <div class="sample-strip">
+            <span class="sample-label">Quick test:</span>
+            <button class="sample-chip" data-sample="apple_sample.png">Apple (Demo)</button>
+            <button class="sample-chip" data-sample="banana_sample.png">Banana</button>
+            <button class="sample-chip" data-sample="salad_sample.png">Salad Bowl</button>
+          </div>
+        </div>
+
+        <!-- Instant Recognition Results -->
+        <article class="card scan-result-card" id="scan-result-card">
+          <div class="scan-result-head">
+            <div>
+              <div class="confidence-row">
+                <span class="confidence-badge" id="scan-confidence-badge">Waiting for scan</span>
+                <span class="category-badge" id="scan-category-badge">SQLite DB</span>
+              </div>
+              <h2 class="detected-food-name" id="scan-food-name">Select or upload a meal</h2>
+            </div>
+            <div class="scan-kcal-box">
+              <strong id="scan-calc-kcal">0</strong>
+              <span>kcal</span>
+            </div>
+          </div>
+
+          <!-- Alternative predictions -->
+          <div class="alt-chips-row hidden" id="scan-alt-chips"></div>
+
+          <!-- 3 Compact Macro Cards -->
+          <div class="macro-grid-3 compact">
+            <div class="macro-mini-card compact">
+              <div class="macro-dot blush"></div>
+              <span class="macro-label">Carbs</span>
+              <strong class="macro-value" id="scan-calc-carbs">0g</strong>
+            </div>
+            <div class="macro-mini-card compact">
+              <div class="macro-dot teal"></div>
+              <span class="macro-label">Proteins</span>
+              <strong class="macro-value" id="scan-calc-proteins">0g</strong>
+            </div>
+            <div class="macro-mini-card compact">
+              <div class="macro-dot almond"></div>
+              <span class="macro-label">Fats</span>
+              <strong class="macro-value" id="scan-calc-fats">0g</strong>
+            </div>
+          </div>
+
+          <!-- Portion Adjustment Slider + Grams Input -->
+          <div class="portion-box">
+            <div class="portion-header">
+              <label for="portion-grams-input" class="portion-title">Portion Weight Adjustment</label>
+              <div class="portion-input-wrap">
+                <input type="number" id="portion-grams-input" min="10" max="1500" step="5" value="100" />
+                <span>g</span>
+              </div>
+            </div>
+            <input type="range" id="portion-slider" class="teal-slider" min="10" max="500" step="5" value="100" />
+            <div class="portion-presets">
+              <button type="button" class="preset-chip" data-grams="50">50g</button>
+              <button type="button" class="preset-chip active" data-grams="100">100g</button>
+              <button type="button" class="preset-chip" data-grams="150">150g</button>
+              <button type="button" class="preset-chip" data-grams="200">200g</button>
+              <button type="button" class="preset-chip" data-grams="300">300g</button>
+            </div>
+          </div>
+
+          <!-- Meal Target Selector -->
+          <div class="meal-selector-row" id="scan-meal-selector">
+            <button type="button" class="meal-pill" data-meal="Breakfast">Breakfast</button>
+            <button type="button" class="meal-pill" data-meal="Lunch">Lunch</button>
+            <button type="button" class="meal-pill" data-meal="Dinner">Dinner</button>
+            <button type="button" class="meal-pill active" data-meal="Snacks">Snacks</button>
+          </div>
+
+          <!-- Actions -->
+          <div class="scanner-actions">
+            <button type="button" class="btn-secondary" id="btn-add-manual">+ Add Food Manually</button>
+            <button type="button" class="btn-primary" id="btn-save-scan" disabled>Save to Daily Log</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== SCREEN 3: STATISTICS ==================== -->
+      <section class="screen" id="screen-statistics" aria-label="Statistics">
+        <div class="screen-intro">
+          <h1 class="screen-heading">Statistics</h1>
+          <div class="segmented-switch" role="tablist">
+            <button class="seg-btn active" data-period="weekly" role="tab" aria-selected="true">Weekly</button>
+            <button class="seg-btn" data-period="yearly" role="tab" aria-selected="false">Yearly</button>
+          </div>
+        </div>
+
+        <!-- Teal Gradient Summary Card -->
+        <article class="card stats-gradient-card">
+          <div class="stats-grad-top">
+            <span class="stats-grad-label">Today's Intake</span>
+            <span class="stats-grad-badge" id="stats-target-badge">Target: 2000 kcal</span>
+          </div>
+          <div class="stats-grad-value">
+            <strong id="stats-today-kcal">1200</strong>
+            <span>kcal</span>
+          </div>
+          <p class="stats-grad-sub" id="stats-avg-text">Period average: 0 kcal / day</p>
+        </article>
+
+        <!-- Vertical Bar Chart Card -->
+        <article class="card chart-card">
+          <div class="chart-header">
+            <h2 class="section-subtitle" id="chart-title">Weekly Calorie Intake</h2>
+            <span class="target-legend">
+              <span class="legend-dash"></span>
+              <span id="chart-target-label">Target: 2000 kcal</span>
+            </span>
+          </div>
+          <div class="bar-chart-wrap" id="bar-chart-wrap">
+            <!-- Rendered dynamically -->
+          </div>
+        </article>
+
+        <!-- Details Summary (Chronological History) -->
+        <div class="section-header-row">
+          <h2 class="section-title">Details Summary</h2>
+          <span class="muted-count">By meal</span>
+        </div>
+        <div class="history-list" id="stats-history-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 4: AI CHAT ==================== -->
+      <section class="screen" id="screen-chat" aria-label="AI Nutrition Chat">
+        <div class="screen-intro">
+          <div>
+            <h1 class="screen-heading">AI Nutrition Coach</h1>
+            <p class="screen-sub">Grounded in your real-time SQLite intake &amp; goals</p>
+          </div>
+        </div>
+
+        <div class="chat-quick-prompts">
+          <button class="prompt-chip" data-prompt="How much protein do I still need today?">Protein gap</button>
+          <button class="prompt-chip" data-prompt="Suggest a balanced dinner for my remaining calories">Dinner idea</button>
+          <button class="prompt-chip" data-prompt="How is my water intake today?">Hydration check</button>
+        </div>
+
+        <div class="card chat-box" id="chat-messages">
+          <div class="chat-bubble ai">
+            <span class="chat-sender">HealthVision AI</span>
+            <p>Hello! I can analyze your logged meals, remaining calorie budget, macro balance, and water intake. How can I help today?</p>
+          </div>
+        </div>
+
+        <form class="chat-input-bar" id="chat-form">
+          <input type="text" id="chat-input" placeholder="Ask about calories, macros, or meal ideas..." autocomplete="off" />
+          <button type="submit" class="btn-primary chat-send-btn">Send</button>
+        </form>
+      </section>
+
+      <!-- ==================== SCREEN 5: PROFILE ==================== -->
+      <section class="screen" id="screen-profile" aria-label="Profile & Goals">
+        <div class="screen-intro">
+          <h1 class="screen-heading">Profile &amp; Goals</h1>
+        </div>
+
+        <article class="card profile-hero-card">
+          <div class="profile-avatar" id="profile-initials">AI</div>
+          <div>
+            <h2 class="profile-name" id="profile-display-name">Alexandru Ionescu</h2>
+            <p class="profile-goal-sub" id="profile-display-goal">Balanced Energy &amp; Lean Fitness</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-subtitle">Daily Nutrition Targets</h2>
+          <form class="profile-form" id="profile-form">
+            <div class="form-field">
+              <label for="prof-name">Full Name</label>
+              <input type="text" id="prof-name" required />
+            </div>
+            <div class="form-field">
+              <label for="prof-goal">Fitness Goal</label>
+              <input type="text" id="prof-goal" required />
+            </div>
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="prof-kcal">Calorie Target (kcal)</label>
+                <input type="number" id="prof-kcal" min="1000" max="6000" required />
+              </div>
+              <div class="form-field">
+                <label for="prof-water">Water Target (ml)</label>
+                <input type="number" id="prof-water" min="500" max="6000" step="100" required />
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <div class="form-field">
+                <label for="prof-carbs">Carbs (g)</label>
+                <input type="number" id="prof-carbs" min="20" max="800" required />
+              </div>
+              <div class="form-field">
+                <label for="prof-proteins">Proteins (g)</label>
+                <input type="number" id="prof-proteins" min="20" max="400" required />
+              </div>
+              <div class="form-field">
+                <label for="prof-fats">Fats (g)</label>
+                <input type="number" id="prof-fats" min="15" max="300" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary full-width">Save Targets</button>
+          </form>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom 5-Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-item active" data-screen="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-screen="statistics">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Statistics</span>
+      </button>
+      <button class="nav-item nav-scanner" data-screen="scanner">
+        <span class="scanner-fab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+        </span>
+        <span>Scanner</span>
+      </button>
+      <button class="nav-item" data-screen="chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>AI Chat</span>
+      </button>
+      <button class="nav-item" data-screen="profile">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Manual Food Picker Modal -->
+  <div class="modal-backdrop hidden" id="manual-food-modal" role="dialog" aria-modal="true" aria-labelledby="modal-food-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 id="modal-food-title">Add Food Manually</h3>
+          <p class="modal-sub">Search SQLite nutrition catalog or create a custom food</p>
+        </div>
+        <button class="icon-btn" id="btn-close-manual-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="search-row">
+        <input type="search" id="food-search-input" placeholder="Search food (e.g., Apple, Salmon, Oatmeal)..." />
+        <select id="manual-meal-select" aria-label="Meal type">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snacks" selected>Snacks</option>
+        </select>
+      </div>
+
+      <div class="manual-grams-row">
+        <label for="manual-grams-input">Portion weight (g):</label>
+        <input type="number" id="manual-grams-input" min="10" max="1500" step="5" value="100" />
+      </div>
+
+      <div class="food-catalog-list" id="food-catalog-list"></div>
+
+      <details class="custom-food-accordion">
+        <summary>+ Create custom food in database</summary>
+        <form id="custom-food-form" class="custom-food-form">
+          <input type="text" id="cf-name" placeholder="Food name (e.g. Protein Shake)" required />
+          <div class="form-grid-2">
+            <input type="number" id="cf-kcal" placeholder="Kcal / 100g" step="0.1" required />
+            <input type="number" id="cf-carbs" placeholder="Carbs g / 100g" step="0.1" required />
+          </div>
+          <div class="form-grid-2">
+            <input type="number" id="cf-prot" placeholder="Proteins g / 100g" step="0.1" required />
+            <input type="number" id="cf-fats" placeholder="Fats g / 100g" step="0.1" required />
+          </div>
+          <button type="submit" class="btn-secondary full-width">Add to Catalog</button>
+        </form>
+      </details>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite">
+    <span class="toast-check">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </span>
+    <span id="toast-message">Saved</span>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
