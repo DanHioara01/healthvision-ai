@@ -63,23 +63,24 @@ IMAGENET_TO_FOOD: Dict[str, str] = {
 }
 
 # Lightweight offline visual profiles (dominant hue ranges, saturation, brightness)
-# used only when TensorFlow/PyTorch weights are unavailable locally.
-OFFLINE_VISUAL_PROFILES: List[Tuple[str, Tuple[float, float], float, float]] = [
-    # (Food Name, (hue_min, hue_max in 0..360), min_sat, min_val)
-    ("Apple", (335, 22), 0.35, 0.30),       # Red apples
-    ("Apple", (75, 130), 0.32, 0.35),       # Green Granny Smith apples
-    ("Banana", (42, 62), 0.35, 0.50),       # Yellow
-    ("Orange", (18, 40), 0.45, 0.45),       # Bright orange
-    ("Strawberry", (330, 10), 0.45, 0.25),  # Deep berry red
-    ("Steamed Broccoli", (85, 155), 0.28, 0.20),
-    ("Avocado", (65, 135), 0.25, 0.22),
-    ("Salmon Fillet", (5, 28), 0.30, 0.48),
-    ("Margherita Pizza", (20, 48), 0.30, 0.45),
-    ("Oatmeal Porridge", (25, 50), 0.08, 0.55),
-    ("Greek Yogurt", (0, 360), 0.00, 0.78),
-    ("Grilled Chicken Breast", (22, 46), 0.18, 0.45),
-    ("Brown Rice", (28, 52), 0.10, 0.55),
-    ("Almonds", (20, 40), 0.25, 0.30),
+# used only when TensorFlow/PyTorch weights are unavailable locally. Pale foods cap
+# their saturation so a bright piece of fruit is not read as porridge or rice.
+OFFLINE_VISUAL_PROFILES: List[Tuple[str, Tuple[float, float], float, float, float]] = [
+    # (Food Name, (hue_min, hue_max in 0..360), min_sat, min_val, max_sat)
+    ("Apple", (335, 22), 0.35, 0.30, 1.00),       # Red apples
+    ("Apple", (75, 130), 0.32, 0.35, 0.90),       # Green Granny Smith apples
+    ("Banana", (42, 62), 0.35, 0.50, 1.00),       # Yellow
+    ("Orange", (18, 40), 0.45, 0.45, 1.00),       # Bright orange
+    ("Strawberry", (330, 10), 0.45, 0.25, 1.00),  # Deep berry red
+    ("Steamed Broccoli", (85, 155), 0.28, 0.20, 1.00),
+    ("Avocado", (65, 135), 0.25, 0.22, 1.00),
+    ("Salmon Fillet", (5, 28), 0.30, 0.48, 0.95),
+    ("Margherita Pizza", (12, 36), 0.30, 0.45, 0.95),
+    ("Oatmeal Porridge", (25, 50), 0.08, 0.55, 0.30),
+    ("Greek Yogurt", (0, 360), 0.00, 0.78, 0.18),
+    ("Grilled Chicken Breast", (22, 46), 0.18, 0.45, 0.55),
+    ("Brown Rice", (28, 52), 0.10, 0.55, 0.32),
+    ("Almonds", (20, 40), 0.25, 0.30, 0.70),
 ]
 
 
@@ -208,10 +209,14 @@ class FoodClassifier:
         if hint_lower:
             for food in available_foods:
                 tags = (ai_tags_by_food or {}).get(food, "").lower().split(",")
-                food_tokens = [food.lower(), *[t.strip() for t in tags if t.strip()]]
+                # Match the whole name and each of its words: a "salad_sample.jpg"
+                # hint has to reach "Quinoa Salad Bowl", not just an exact full name.
+                name_words = [w for w in re.split(r"[\s_]+", food.lower()) if len(w) > 2]
+                food_tokens = [food.lower(), *name_words, *[t.strip() for t in tags if t.strip()]]
                 for token in food_tokens:
                     if token and token in hint_lower:
                         scores[food] = max(scores[food], 94.2)
+                        break
 
         # Analyze center crop HSV statistics (mimicking object-centered MobileNetV2 ROI)
         rgb = image.convert("RGB").resize((128, 128), Image.Resampling.BILINEAR)
@@ -239,7 +244,7 @@ class FoodClassifier:
         cos_sum = float(np.sum(np.cos(angles) * sat_weights))
         dom_hue = (np.rad2deg(np.arctan2(sin_sum, cos_sum)) + 360.0) % 360.0
 
-        for food_name, (h_min, h_max), min_s, min_v in OFFLINE_VISUAL_PROFILES:
+        for food_name, (h_min, h_max), min_s, min_v, max_s in OFFLINE_VISUAL_PROFILES:
             if food_name not in scores:
                 continue
             if h_min <= h_max:
@@ -247,7 +252,7 @@ class FoodClassifier:
             else:
                 hue_match = dom_hue >= h_min or dom_hue <= h_max
 
-            if hue_match and mean_s >= min_s and mean_v >= min_v:
+            if hue_match and mean_s >= min_s and mean_v >= min_v and mean_s <= max_s:
                 # Compute smooth visual similarity score
                 sat_bonus = min(14.0, (mean_s - min_s) * 24.0)
                 val_bonus = min(8.0, (mean_v - min_v) * 16.0)
@@ -258,6 +263,23 @@ class FoodClassifier:
                 elif food_name == "Strawberry" and mean_v <= 0.38:
                     candidate_score += 3.5
                 scores[food_name] = max(scores[food_name], min(96.4, round(candidate_score, 1)))
+
+        # Mixed plates (greens plus warm tones) are salads or veggie bowls, not a
+        # single fruit, so stop "Orange" from winning on a bowl of food.
+        green_mask = (h_deg >= 70) & (h_deg <= 160) & (s_norm > 0.20) & (v_norm > 0.15)
+        warm_mask = ((h_deg <= 45) | (h_deg >= 330)) & (s_norm > 0.25) & (v_norm > 0.30)
+        fg_total = max(1, int(np.sum(fg_mask)))
+        green_ratio = float(np.sum(green_mask & fg_mask)) / fg_total
+        warm_ratio = float(np.sum(warm_mask & fg_mask)) / fg_total
+
+        if green_ratio >= 0.12 and warm_ratio >= 0.08:
+            bowl_score = round(80.0 + min(12.0, green_ratio * 40.0), 1)
+            for food_name in ("Quinoa Salad Bowl", "Steamed Broccoli"):
+                if food_name in scores:
+                    scores[food_name] = max(scores[food_name], bowl_score)
+            for fruit in ("Orange", "Apple", "Strawberry", "Banana"):
+                if fruit in scores and scores[fruit] < 90.0:
+                    scores[fruit] = 60.0
 
         ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
         top_three = []
