@@ -6,7 +6,7 @@
  * calories, water and journal data stay live.
  */
 
-const CACHE_NAME = 'healthvision-ai-v4';
+const CACHE_NAME = 'healthvision-ai-v5';
 
 const PRECACHE_URLS = [
   '/',
@@ -76,11 +76,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache first, then network.
+  // Static assets: network first so a fresh deploy applies on the first load,
+  // with the cached copy as the offline fallback.
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
-      if (cached) return cached;
       try {
         const fresh = await fetch(request);
         if (fresh && fresh.status === 200 && fresh.type === 'basic') {
@@ -89,6 +88,7 @@ self.addEventListener('fetch', (event) => {
         }
         return fresh;
       } catch (error) {
+        const cached = await caches.match(request);
         return cached || Response.error();
       }
     })()
