@@ -73,6 +73,7 @@ def _get_active_user(conn, create_if_missing: bool = False) -> Dict[str, Any]:
         """
         INSERT INTO Utilizatori (nume, email, tinta_calorii, tinta_carbohidrati, tinta_proteine, tinta_grasimi, tinta_apa_ml, obiectiv)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id
         """,
         (
             DEFAULT_USER["nume"],
@@ -85,8 +86,9 @@ def _get_active_user(conn, create_if_missing: bool = False) -> Dict[str, Any]:
             DEFAULT_USER["obiectiv"],
         ),
     )
+    new_id = cur.fetchone()["id"]
     conn.commit()
-    created = conn.execute("SELECT * FROM Utilizatori WHERE id = ?", (cur.lastrowid,)).fetchone()
+    created = conn.execute("SELECT * FROM Utilizatori WHERE id = ?", (new_id,)).fetchone()
     return dict(created)
 
 
@@ -356,11 +358,13 @@ def api_foods():
             """
             INSERT INTO Alimente (nume, eticheta_ai, calorii_100g, proteine_100g, carbohidrati_100g, grasimi_100g, categorie)
             VALUES (?, ?, ?, ?, ?, ?, ?)
+            RETURNING id
             """,
             (name, name.lower().replace(" ", "_"), cal, prot, carbs, fats, cat),
         )
+        new_id = cur.fetchone()["id"]
         conn.commit()
-        created = conn.execute("SELECT * FROM Alimente WHERE id = ?", (cur.lastrowid,)).fetchone()
+        created = conn.execute("SELECT * FROM Alimente WHERE id = ?", (new_id,)).fetchone()
         return jsonify({"food": dict(created)}), 201
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
@@ -471,6 +475,7 @@ def api_journal_add():
                     """
                     INSERT INTO Alimente (nume, eticheta_ai, calorii_100g, proteine_100g, carbohidrati_100g, grasimi_100g, categorie)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
+                    RETURNING id
                     """,
                     (
                         name,
@@ -482,7 +487,7 @@ def api_journal_add():
                         str(food_data.get("categorie") or "AI Scanned").strip(),
                     ),
                 )
-                food_id = cur_food.lastrowid
+                food_id = cur_food.fetchone()["id"]
 
         food = conn.execute("SELECT * FROM Alimente WHERE id = ?", (int(food_id),)).fetchone()
         if not food:
@@ -493,12 +498,14 @@ def api_journal_add():
             """
             INSERT INTO Jurnal_Zilnic (id_utilizator, id_aliment, gramaj_portie, masa, data)
             VALUES (?, ?, ?, ?, ?)
+            RETURNING id
             """,
             (user["id"], int(food_id), grams, meal, entry_date),
         )
+        entry_id = cur.fetchone()["id"]
         conn.commit()
         totals = _compute_day_totals(conn, user["id"], entry_date)
-        return jsonify({"message": "Meal entry saved.", "entry_id": cur.lastrowid, "id_aliment": int(food_id), "summary": totals}), 201
+        return jsonify({"message": "Meal entry saved.", "entry_id": entry_id, "id_aliment": int(food_id), "summary": totals}), 201
     finally:
         conn.close()
 
