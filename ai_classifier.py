@@ -308,7 +308,11 @@ class FoodClassifier:
         if groq_result is not None:
             return groq_result
 
-        candidate_foods = available_foods or sorted(set(IMAGENET_TO_FOOD.values()))
+        # Keep the catalog but also the known canonical foods: a photo of an apple
+        # must not turn into whatever catalog row happens to score highest.
+        candidate_foods = list(
+            dict.fromkeys(list(available_foods) + sorted(set(IMAGENET_TO_FOOD.values())))
+        )
         image = Image.open(io.BytesIO(image_bytes))
         predictions: List[Dict[str, Any]] = []
 

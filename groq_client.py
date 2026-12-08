@@ -21,6 +21,10 @@ GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
 GROQ_CHAT_MODEL = "openai/gpt-oss-20b"
 GROQ_CHAT_FALLBACK_MODEL = "qwen/qwen3.8-27b"
 
+# Set when Groq answers 429 so a burst of scans does not keep hammering a rate
+# limited model (each vision call costs a couple of thousand tokens).
+_VISION_BLOCKED_UNTIL = 0.0
+
 
 def get_groq_api_key() -> str:
     """Return GROQ_API_KEY from environment or local .env file."""
@@ -59,7 +63,7 @@ def _extract_json_object(text: str) -> Optional[Dict[str, Any]]:
         return None
 
 
-def _encode_image_base64(image_bytes: bytes, max_side: int = 1024) -> str:
+def _encode_image_base64(image_bytes: bytes, max_side: int = 640) -> str:
     """Resize if needed and encode image as JPEG base64 data URI."""
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
@@ -77,9 +81,13 @@ def analyze_food_image(
     Use Groq Vision (`qwen/qwen3.8-27b`) to identify the food in `image_bytes`
     and return nutrition per 100g plus confidence and portion estimate.
     """
+    global _VISION_BLOCKED_UNTIL
+
     api_key = get_groq_api_key()
     if not api_key:
         return None
+    if time.time() < _VISION_BLOCKED_UNTIL:
+        return None  # still rate limited from a recent call
 
     data_uri = _encode_image_base64(image_bytes)
     catalog_hint = ""
@@ -139,7 +147,13 @@ def analyze_food_image(
                     continue
                 return None
 
-            if resp.status_code == 429 or resp.status_code >= 500:
+            if resp.status_code == 429:
+                # A daily/quota limit is not fixed by retrying: pause vision calls
+                # for a while instead of spending the next request on it too.
+                _VISION_BLOCKED_UNTIL = time.time() + 60.0
+                return None
+
+            if resp.status_code >= 500:
                 if attempt == 0:
                     time.sleep(0.8)
                     continue
