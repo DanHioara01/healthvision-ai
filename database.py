@@ -1,11 +1,24 @@
-import sqlite3
 import os
+import sqlite3
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "healthvision.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Default: SQLite file next to the code (local development).
+# On a host with durable storage (e.g. a Render persistent disk) set
+# DATABASE_PATH=/var/data/healthvision.db so data survives redeploys and restarts.
+DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "healthvision.db")
+
+
+def _ensure_db_dir() -> None:
+    """Make sure the folder that will hold the SQLite file exists."""
+    directory = os.path.dirname(os.path.abspath(DB_PATH))
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory, exist_ok=True)
 
 
 def get_connection():
     """Return a SQLite connection with row factory and foreign keys enabled."""
+    _ensure_db_dir()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
