@@ -22,7 +22,7 @@ import os
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from ai_classifier import get_classifier
 from database import get_connection, init_db
@@ -182,6 +182,25 @@ def _compute_day_totals(conn, user_id: int | None, target_date: str) -> Dict[str
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    """Serve the PWA manifest with the correct MIME type on every platform."""
+    resp = send_from_directory(
+        app.static_folder, "manifest.webmanifest", mimetype="application/manifest+json"
+    )
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    """Serve the service worker from the root so its scope covers the whole app."""
+    resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 @app.route("/api/health", methods=["GET"])

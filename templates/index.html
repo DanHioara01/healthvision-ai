@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/style.css" />
+  <!-- PWA: installable app on phone/desktop -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#9ABCA7" />
+  <meta name="description" content="Scan meals with AI, then track calories, macros and hydration in one place." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="HealthVision" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-180.png" />
 </head>
 <body>
   <div class="app-shell">
@@ -490,5 +499,14 @@
   </div>
 
   <script src="/static/js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function (error) {
+          console.warn('Service worker registration failed:', error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>

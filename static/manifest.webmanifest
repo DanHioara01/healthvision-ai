@@ -1,0 +1,36 @@
+{
+  "name": "HealthVision AI — Smart Food Recognition & Nutrition",
+  "short_name": "HealthVision",
+  "description": "Scan meals with AI, then track calories, macros and hydration in one place.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#F8F9FA",
+  "theme_color": "#9ABCA7",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["health", "food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
