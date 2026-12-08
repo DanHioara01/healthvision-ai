@@ -9,10 +9,247 @@ const state = {
   cameraStream: null,
   dashboard: null,
   chatHistory: [],
+  lastScan: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
+
+/* ==================== I18N ==================== */
+const I18N = {
+  en: {
+    "app.title": "HealthVision AI — Smart Food Recognition & Nutrition",
+    "lang.switch": "Change language",
+    "nav.home": "Home", "nav.statistics": "Statistics", "nav.scanner": "Scanner", "nav.chat": "AI Chat", "nav.profile": "Profile",
+    "meal.Breakfast": "Breakfast", "meal.Lunch": "Lunch", "meal.Dinner": "Dinner", "meal.Snacks": "Snacks",
+    "home.progress": "Daily Progress",
+    "home.remaining": "{n} kcal remaining",
+    "macro.carbs": "Carbs", "macro.proteins": "Proteins", "macro.fats": "Fats",
+    "macro.of": "of {n}g",
+    "water.title": "Log Water Intake",
+    "water.minus": "Decrease water by 250ml", "water.plus": "Increase water by 250ml",
+    "planned.title": "Planned Meals", "planned.scan": "Scan Food →",
+    "log.title": "Today's Log", "log.count": "{n} items", "log.countOne": "1 item",
+    "log.empty": "No meals logged yet today. Tap + or Scanner to add.",
+    "log.remove": "Remove entry",
+    "scanner.title": "AI Food Scanner", "scanner.ready": "AI Scanner Ready",
+    "scanner.hintTitle": "Upload or capture a food photo",
+    "scanner.hintSub": "Try the Apple demo below or pick any image",
+    "scanner.analyzing": "Analyzing with Vision AI...",
+    "scanner.upload": "Upload Photo", "scanner.live": "Live Camera", "scanner.stop": "Stop Camera", "scanner.capture": "Capture",
+    "scanner.quickTest": "Quick test:", "scanner.sampleApple": "Apple (Demo)", "scanner.sampleBanana": "Banana", "scanner.sampleSalad": "Salad Bowl",
+    "scanner.waiting": "Waiting for scan", "scanner.dbBadge": "Database",
+    "scanner.selectMeal": "Select or upload a meal",
+    "scanner.confidence": "{n}% confidence",
+    "scanner.notInDb": "Not in database yet",
+    "scanner.addToDb": "{name} (add nutrition to DB)",
+    "scanner.aiEst": "AI est.",
+    "scanner.portion": "Portion Weight Adjustment",
+    "scanner.addManual": "+ Add Food Manually",
+    "scanner.save": "Save to Daily Log",
+    "scanner.detected": "Detected: {name}",
+    "scanner.engineLocal": "On-device AI", "scanner.engineVision": "AI Vision",
+    "scanner.cameraUnavailable": "Camera not available in this browser — upload a photo instead.",
+    "scanner.cameraDenied": "Camera permission denied or unavailable.",
+    "scanner.saved": "Saved {name} ({g}g) to {meal}",
+    "stats.title": "Statistics", "stats.weekly": "Weekly", "stats.yearly": "Yearly",
+    "stats.todayIntake": "Today's Intake", "stats.target": "Target: {n} kcal",
+    "stats.avg": "Period average: {n} kcal / day",
+    "stats.weeklyTitle": "Weekly Calorie Intake", "stats.yearlyTitle": "Yearly Monthly Averages",
+    "stats.details": "Details Summary", "stats.byMeal": "By meal",
+    "stats.empty": "No meals logged yet. Scan a food or add one manually to see your history.",
+    "chat.title": "AI Nutrition Coach",
+    "chat.sub": "Grounded in your real-time intake & goals",
+    "chat.welcome": "Hello! I can analyze your logged meals, remaining calorie budget, macro balance, and water intake. How can I help today?",
+    "chat.placeholder": "Ask about calories, macros, or meal ideas...",
+    "chat.send": "Send", "chat.thinking": "Thinking...",
+    "chat.error": "Connection error. Please try again.",
+    "chat.proteinChip": "Protein gap", "chat.proteinPrompt": "How much protein do I still need today?",
+    "chat.dinnerChip": "Dinner idea", "chat.dinnerPrompt": "Suggest a balanced dinner for my remaining calories",
+    "chat.waterChip": "Hydration check", "chat.waterPrompt": "How is my water intake today?",
+    "profile.title": "Profile & Goals", "profile.targets": "Daily Nutrition Targets",
+    "profile.name": "Full Name", "profile.goal": "Fitness Goal",
+    "profile.goalHint": "Changing the goal fills in the daily targets below.",
+    "profile.kcal": "Calorie Target (kcal)", "profile.water": "Water Target (ml)",
+    "profile.carbs": "Carbs (g)", "profile.proteins": "Proteins (g)", "profile.fats": "Fats (g)",
+    "profile.save": "Save Targets", "profile.saved": "Daily targets updated",
+    "goal.Lose Weight": "Lose Weight",
+    "goal.Lean & Toned": "Lean & Toned (Recomposition)",
+    "goal.Balanced Nutrition": "Balanced Nutrition",
+    "goal.Maintain Weight": "Maintain Weight",
+    "goal.High Protein": "High Protein",
+    "goal.Build Muscle": "Build Muscle",
+    "goal.Athletic Performance": "Athletic Performance",
+    "goal.Keto / Low Carb": "Keto / Low Carb",
+    "notif.waterTitle": "Hydration reminder", "notif.waterMsg": "Drink {n} ml more to hit your daily water goal.",
+    "notif.kcalTitle": "Daily calorie budget", "notif.kcalMsg": "You have {n} kcal remaining today. Try scanning your next meal!",
+    "notif.overTitle": "Calorie target reached", "notif.overMsg": "You have reached your daily calorie target. Choose lighter snacks if hungry.",
+    "modal.title": "Add Food Manually", "modal.sub": "Search the nutrition catalog or create a custom food",
+    "modal.search": "Search food (e.g., Apple, Salmon, Oatmeal)...",
+    "modal.portion": "Portion weight (g):",
+    "modal.custom": "+ Create custom food in database",
+    "modal.foodName": "Food name (e.g. Protein Shake)",
+    "modal.kcal": "Kcal / 100g", "modal.carbs": "Carbs g / 100g", "modal.proteins": "Proteins g / 100g", "modal.fats": "Fats g / 100g",
+    "modal.addCatalog": "Add to Catalog", "modal.add": "+ Add",
+    "modal.empty": "No matching foods found. Try creating one below.",
+    "modal.added": "Custom food added to database",
+    "toast.water": "Water updated: {n} ml", "toast.entryRemoved": "Entry removed",
+  },
+  ro: {
+    "app.title": "HealthVision AI — Recunoaștere alimentară și nutriție inteligentă",
+    "lang.switch": "Schimbă limba",
+    "nav.home": "Acasă", "nav.statistics": "Statistici", "nav.scanner": "Scanner", "nav.chat": "Chat AI", "nav.profile": "Profil",
+    "meal.Breakfast": "Mic dejun", "meal.Lunch": "Prânz", "meal.Dinner": "Cină", "meal.Snacks": "Gustări",
+    "home.progress": "Progres zilnic",
+    "home.remaining": "{n} kcal rămase",
+    "macro.carbs": "Carbohidrați", "macro.proteins": "Proteine", "macro.fats": "Grăsimi",
+    "macro.of": "din {n}g",
+    "water.title": "Consum de apă",
+    "water.minus": "Scade apa cu 250 ml", "water.plus": "Crește apa cu 250 ml",
+    "planned.title": "Mese planificate", "planned.scan": "Scanează mâncare →",
+    "log.title": "Jurnalul de azi", "log.count": "{n} elemente", "log.countOne": "1 element",
+    "log.empty": "Nicio masă înregistrată azi. Apasă + sau Scanner pentru a adăuga.",
+    "log.remove": "Șterge înregistrarea",
+    "scanner.title": "Scanner AI de mâncare", "scanner.ready": "Scanner AI pregătit",
+    "scanner.hintTitle": "Încarcă sau fotografiază mâncarea",
+    "scanner.hintSub": "Încearcă demo-ul cu măr sau alege orice imagine",
+    "scanner.analyzing": "Se analizează cu AI...",
+    "scanner.upload": "Încarcă poză", "scanner.live": "Cameră live", "scanner.stop": "Oprește camera", "scanner.capture": "Captează",
+    "scanner.quickTest": "Test rapid:", "scanner.sampleApple": "Măr (demo)", "scanner.sampleBanana": "Banană", "scanner.sampleSalad": "Bol de salată",
+    "scanner.waiting": "Așteaptă scanarea", "scanner.dbBadge": "Bază de date",
+    "scanner.selectMeal": "Selectează sau încarcă o masă",
+    "scanner.confidence": "{n}% încredere",
+    "scanner.notInDb": "Încă nu e în baza de date",
+    "scanner.addToDb": "{name} (adaugă nutriție în bază)",
+    "scanner.aiEst": "estimare AI",
+    "scanner.portion": "Ajustare gramaj",
+    "scanner.addManual": "+ Adaugă aliment manual",
+    "scanner.save": "Salvează în jurnal",
+    "scanner.detected": "Detectat: {name}",
+    "scanner.engineLocal": "AI local", "scanner.engineVision": "Viziune AI",
+    "scanner.cameraUnavailable": "Camera nu e disponibilă în acest browser — încarcă o poză.",
+    "scanner.cameraDenied": "Permisiunea pentru cameră a fost refuzată sau camera nu e disponibilă.",
+    "scanner.saved": "{name} ({g}g) salvat la {meal}",
+    "stats.title": "Statistici", "stats.weekly": "Săptămânal", "stats.yearly": "Anual",
+    "stats.todayIntake": "Consum azi", "stats.target": "Țintă: {n} kcal",
+    "stats.avg": "Media perioadei: {n} kcal / zi",
+    "stats.weeklyTitle": "Calorii pe săptămână", "stats.yearlyTitle": "Medii lunare pe an",
+    "stats.details": "Rezumat detaliat", "stats.byMeal": "Pe mese",
+    "stats.empty": "Nicio masă înregistrată. Scanează un aliment sau adaugă-l manual pentru a vedea istoricul.",
+    "chat.title": "Coach nutrițional AI",
+    "chat.sub": "Bazat pe consumul și obiectivele tale reale",
+    "chat.welcome": "Salut! Pot analiza mesele înregistrate, bugetul de calorii rămas, echilibrul macro și consumul de apă. Cu ce te pot ajuta azi?",
+    "chat.placeholder": "Întreabă despre calorii, macro sau idei de mese...",
+    "chat.send": "Trimite", "chat.thinking": "Se gândește...",
+    "chat.error": "Eroare de conexiune. Încearcă din nou.",
+    "chat.proteinChip": "Proteine lipsă", "chat.proteinPrompt": "Câtă proteină mai am nevoie azi?",
+    "chat.dinnerChip": "Idee de cină", "chat.dinnerPrompt": "Sugerează o cină echilibrată pentru caloriile rămase",
+    "chat.waterChip": "Hidratare", "chat.waterPrompt": "Cum e consumul meu de apă azi?",
+    "profile.title": "Profil și obiective", "profile.targets": "Ținte nutriționale zilnice",
+    "profile.name": "Nume complet", "profile.goal": "Obiectiv fitness",
+    "profile.goalHint": "Schimbarea obiectivului completează automat țintele de mai jos.",
+    "profile.kcal": "Țintă calorii (kcal)", "profile.water": "Țintă apă (ml)",
+    "profile.carbs": "Carbohidrați (g)", "profile.proteins": "Proteine (g)", "profile.fats": "Grăsimi (g)",
+    "profile.save": "Salvează țintele", "profile.saved": "Țintele au fost actualizate",
+    "goal.Lose Weight": "Slăbire",
+    "goal.Lean & Toned": "Slăbire & tonifiere",
+    "goal.Balanced Nutrition": "Nutriție echilibrată",
+    "goal.Maintain Weight": "Menținere greutate",
+    "goal.High Protein": "Bogat în proteine",
+    "goal.Build Muscle": "Masă musculară",
+    "goal.Athletic Performance": "Performanță sportivă",
+    "goal.Keto / Low Carb": "Keto / low-carb",
+    "notif.waterTitle": "Reamintire hidratare", "notif.waterMsg": "Mai bea {n} ml ca să ajungi la ținta zilnică de apă.",
+    "notif.kcalTitle": "Buget caloric zilnic", "notif.kcalMsg": "Ai {n} kcal rămase azi. Încearcă să scanezi următoarea masă!",
+    "notif.overTitle": "Ținta calorică atinsă", "notif.overMsg": "Ai atins ținta de calorii pentru azi. Alege gustări mai ușoare dacă ți-e foame.",
+    "modal.title": "Adaugă aliment manual", "modal.sub": "Caută în catalogul nutrițional sau creează un aliment",
+    "modal.search": "Caută aliment (ex. măr, somon, ovăz)...",
+    "modal.portion": "Gramaj (g):",
+    "modal.custom": "+ Creează aliment personalizat",
+    "modal.foodName": "Nume aliment (ex. Shake proteic)",
+    "modal.kcal": "Kcal / 100g", "modal.carbs": "Carbohidrați g / 100g", "modal.proteins": "Proteine g / 100g", "modal.fats": "Grăsimi g / 100g",
+    "modal.addCatalog": "Adaugă în catalog", "modal.add": "+ Adaugă",
+    "modal.empty": "Niciun aliment găsit. Creează unul mai jos.",
+    "modal.added": "Aliment adăugat în baza de date",
+    "toast.water": "Apă actualizată: {n} ml", "toast.entryRemoved": "Înregistrare ștearsă",
+  },
+};
+
+let LANG = "en";
+
+function t(key, vars) {
+  const dict = I18N[LANG] || I18N.en;
+  let text = dict[key] ?? I18N.en[key] ?? key;
+  if (vars) {
+    Object.keys(vars).forEach((name) => {
+      text = text.split(`{${name}}`).join(String(vars[name]));
+    });
+  }
+  return text;
+}
+
+function mealLabel(meal) {
+  return t(`meal.${meal}`);
+}
+
+function goalLabel(goal) {
+  return t(`goal.${goal}`);
+}
+
+function locale() {
+  return LANG === "ro" ? "ro-RO" : "en-US";
+}
+
+function applyLanguage(lang, options = {}) {
+  const { rerender = true } = options;
+  LANG = I18N[lang] ? lang : "en";
+  try { localStorage.setItem("hv-lang", LANG); } catch (err) { /* private mode */ }
+  document.documentElement.lang = LANG;
+  document.title = t("app.title");
+
+  $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  $$("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  $$("#prof-goal option").forEach((option) => { option.textContent = goalLabel(option.value); });
+  $$("#manual-meal-select option").forEach((option) => { option.textContent = mealLabel(option.value); });
+  $$("#scan-meal-selector .meal-pill").forEach((pill) => { pill.textContent = mealLabel(pill.dataset.meal); });
+  $$(".prompt-chip").forEach((chip) => {
+    if (chip.dataset.i18n) chip.textContent = t(chip.dataset.i18n);
+    if (chip.dataset.promptI18n) chip.dataset.prompt = t(chip.dataset.promptI18n);
+  });
+
+  const langBtn = $("#btn-lang");
+  if (langBtn) {
+    langBtn.textContent = LANG.toUpperCase();
+    langBtn.title = t("lang.switch");
+    langBtn.setAttribute("aria-label", t("lang.switch"));
+  }
+  const cameraLabel = $("#btn-live-camera-text");
+  if (cameraLabel) cameraLabel.textContent = state.cameraStream ? t("scanner.stop") : t("scanner.live");
+
+  if (state.lastScan) {
+    applyScanResponse(state.lastScan);
+  } else {
+    resetScanCard();
+  }
+
+  if (rerender) {
+    loadDashboard();
+    if (state.activeScreen === "statistics") loadStatistics();
+    if (state.activeScreen === "profile") loadProfile();
+  }
+}
+
+function toggleLanguage() {
+  applyLanguage(LANG === "ro" ? "en" : "ro");
+}
+
+function resetScanCard() {
+  $("#scan-confidence-badge").textContent = t("scanner.waiting");
+  $("#scan-category-badge").textContent = t("scanner.dbBadge");
+  $("#scan-food-name").textContent = t("scanner.selectMeal");
+}
 
 function showToast(msg) {
   const toast = $("#toast");
@@ -24,7 +261,27 @@ function showToast(msg) {
 
 function formatReadableDate(isoStr) {
   const d = new Date(`${isoStr}T12:00:00`);
-  return d.toLocaleDateString("en-US", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(locale(), { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+}
+
+function chartLabel(point, period) {
+  if (period === "yearly") {
+    const months = Array.from({ length: 12 }, (_, i) =>
+      new Date(2020, i, 1).toLocaleDateString(locale(), { month: "short" })
+    );
+    return months[(point.month || 1) - 1];
+  }
+  if (point.date) {
+    return new Date(`${point.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short" });
+  }
+  return point.label;
+}
+
+function chartTooltip(point, period) {
+  const when = point.date
+    ? new Date(`${point.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "2-digit", month: "short", year: "numeric" })
+    : chartLabel(point, period);
+  return `${when}: ${point.calories} kcal`;
 }
 
 /* ==================== NAVIGATION ==================== */
@@ -61,20 +318,20 @@ function renderHome(data) {
   const pct = Math.min(100, Math.round((summary.calories / user.tinta_calorii) * 100));
   $("#home-kcal-bar").style.width = `${pct}%`;
   const rem = Math.max(0, user.tinta_calorii - summary.calories);
-  $("#home-kcal-remaining").textContent = `${rem} kcal remaining`;
+  $("#home-kcal-remaining").textContent = t("home.remaining", { n: rem });
   $("#home-kcal-percent").textContent = `${pct}%`;
 
   // Macros
   $("#home-carbs-val").textContent = `${summary.carbs}g`;
-  $("#home-carbs-target").textContent = `of ${user.tinta_carbohidrati}g`;
+  $("#home-carbs-target").textContent = t("macro.of", { n: user.tinta_carbohidrati });
   $("#home-carbs-bar").style.width = `${Math.min(100, (summary.carbs / user.tinta_carbohidrati) * 100)}%`;
 
   $("#home-proteins-val").textContent = `${summary.proteins}g`;
-  $("#home-proteins-target").textContent = `of ${user.tinta_proteine}g`;
+  $("#home-proteins-target").textContent = t("macro.of", { n: user.tinta_proteine });
   $("#home-proteins-bar").style.width = `${Math.min(100, (summary.proteins / user.tinta_proteine) * 100)}%`;
 
   $("#home-fats-val").textContent = `${summary.fats}g`;
-  $("#home-fats-target").textContent = `of ${user.tinta_grasimi}g`;
+  $("#home-fats-target").textContent = t("macro.of", { n: user.tinta_grasimi });
   $("#home-fats-bar").style.width = `${Math.min(100, (summary.fats / user.tinta_grasimi) * 100)}%`;
 
   // Water
@@ -90,11 +347,11 @@ function renderHome(data) {
     card.className = "meal-card";
     card.innerHTML = `
       <div class="meal-card-top">
-        <img src="${pm.image}" alt="${pm.meal}" class="meal-thumb" />
-        <button class="meal-add-btn" data-meal="${pm.meal}" title="Quick add to ${pm.meal}" aria-label="Add food to ${pm.meal}">+</button>
+        <img src="${pm.image}" alt="${mealLabel(pm.meal)}" class="meal-thumb" />
+        <button class="meal-add-btn" data-meal="${pm.meal}" title="${mealLabel(pm.meal)}" aria-label="${mealLabel(pm.meal)}">+</button>
       </div>
       <div>
-        <div class="meal-name">${pm.meal}</div>
+        <div class="meal-name">${mealLabel(pm.meal)}</div>
         <div class="meal-kcal-line"><strong>${pm.logged_kcal}</strong> / ${pm.recommended_kcal} kcal</div>
       </div>
     `;
@@ -104,9 +361,11 @@ function renderHome(data) {
 
   // Today's Logged Foods
   const logList = $("#home-log-list");
-  $("#home-log-count").textContent = `${summary.entries.length} ${summary.entries.length === 1 ? "item" : "items"}`;
+  $("#home-log-count").textContent = summary.entries.length === 1
+    ? t("log.countOne")
+    : t("log.count", { n: summary.entries.length });
   if (!summary.entries.length) {
-    logList.innerHTML = `<p class="empty-hint">No meals logged yet today. Tap + or Scanner to add.</p>`;
+    logList.innerHTML = `<p class="empty-hint">${t("log.empty")}</p>`;
   } else {
     logList.innerHTML = "";
     summary.entries.forEach((entry) => {
@@ -115,11 +374,11 @@ function renderHome(data) {
       row.innerHTML = `
         <div class="log-row-info">
           <strong>${entry.food_name}</strong>
-          <span>${entry.meal} &middot; ${entry.grams}g &middot; C ${entry.carbs}g &middot; P ${entry.proteins}g &middot; F ${entry.fats}g</span>
+          <span>${mealLabel(entry.meal)} &middot; ${entry.grams}g &middot; C ${entry.carbs}g &middot; P ${entry.proteins}g &middot; F ${entry.fats}g</span>
         </div>
         <div class="log-row-right">
           <span class="log-row-kcal">${entry.calories} kcal</span>
-          <button class="delete-entry-btn" title="Remove entry" aria-label="Delete ${entry.food_name}">&times;</button>
+          <button class="delete-entry-btn" title="${t("log.remove")}" aria-label="${t("log.remove")} ${entry.food_name}">&times;</button>
         </div>
       `;
       row.querySelector(".delete-entry-btn").addEventListener("click", () => deleteJournalEntry(entry.id));
@@ -133,7 +392,19 @@ function renderHome(data) {
   notifications.forEach((n) => {
     const item = document.createElement("div");
     item.className = `notif-item ${n.type === "warm" ? "warm" : ""}`;
-    item.innerHTML = `<strong>${n.title}</strong><span>${n.message}</span>`;
+    let title = n.title;
+    let message = n.message;
+    if (n.id === "water") {
+      title = t("notif.waterTitle");
+      message = t("notif.waterMsg", { n: Math.max(0, user.tinta_apa_ml - summary.water_ml) });
+    } else if (n.id === "kcal") {
+      title = t("notif.kcalTitle");
+      message = t("notif.kcalMsg", { n: rem });
+    } else if (n.id === "kcal_over") {
+      title = t("notif.overTitle");
+      message = t("notif.overMsg");
+    }
+    item.innerHTML = `<strong>${title}</strong><span>${message}</span>`;
     notifList.appendChild(item);
   });
 }
@@ -148,7 +419,7 @@ async function updateWater(deltaMl) {
     const data = await res.json();
     $("#home-water-val").textContent = data.water_ml;
     $("#home-water-bar").style.width = `${Math.min(100, (data.water_ml / data.target_ml) * 100)}%`;
-    showToast(`Water updated: ${data.water_ml} ml`);
+    showToast(t("toast.water", { n: data.water_ml }));
   } catch (err) {
     console.error(err);
   }
@@ -156,7 +427,7 @@ async function updateWater(deltaMl) {
 
 async function deleteJournalEntry(entryId) {
   await fetch(`/api/journal/${entryId}`, { method: "DELETE" });
-  showToast("Entry removed");
+  showToast(t("toast.entryRemoved"));
   loadDashboard();
 }
 
@@ -187,16 +458,17 @@ function recalcScannedMacros() {
 function applyScanResponse(data) {
   const resolvedFood = data.food || data.ai_nutrition || null;
   state.scannedFood = resolvedFood;
+  state.lastScan = data;
 
-  let engineLabel = "On-device AI";
-  if (data.engine.includes("Groq")) engineLabel = "AI Vision";
+  let engineLabel = t("scanner.engineLocal");
+  if (data.engine.includes("Groq")) engineLabel = t("scanner.engineVision");
   $("#scanner-engine-pill").textContent = engineLabel;
-  $("#scan-confidence-badge").textContent = `${data.confidence}% confidence`;
+  $("#scan-confidence-badge").textContent = t("scanner.confidence", { n: data.confidence });
 
   const altRow = $("#scan-alt-chips");
   if (!resolvedFood) {
-    $("#scan-category-badge").textContent = "Not in SQLite yet";
-    $("#scan-food-name").textContent = `${data.predicted_food} (add nutrition to DB)`;
+    $("#scan-category-badge").textContent = t("scanner.notInDb");
+    $("#scan-food-name").textContent = t("scanner.addToDb", { name: data.predicted_food });
     $("#scan-calc-kcal").textContent = "0";
     $("#scan-calc-carbs").textContent = "0g";
     $("#scan-calc-proteins").textContent = "0g";
@@ -210,7 +482,7 @@ function applyScanResponse(data) {
 
   $("#scan-category-badge").textContent = data.found_in_db
     ? resolvedFood.categorie
-    : `${resolvedFood.categorie} · AI Est.`;
+    : `${resolvedFood.categorie} · ${t("scanner.aiEst")}`;
   $("#scan-food-name").textContent = resolvedFood.nume;
   $("#btn-save-scan").disabled = false;
 
@@ -230,7 +502,7 @@ function applyScanResponse(data) {
       chip.addEventListener("click", () => {
         state.scannedFood = alt.food;
         $("#scan-food-name").textContent = alt.food.nume;
-        $("#scan-confidence-badge").textContent = `${alt.confidence}% confidence`;
+        $("#scan-confidence-badge").textContent = t("scanner.confidence", { n: alt.confidence });
         $("#scan-category-badge").textContent = alt.food.categorie;
         recalcScannedMacros();
       });
@@ -257,7 +529,7 @@ async function scanUploadedFile(file) {
     if (!res.ok) throw new Error(data.error || "Scan failed");
     applyScanResponse(data);
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
-    showToast(`Detected: ${detectedName}`);
+    showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -280,7 +552,7 @@ async function scanSample(sampleName) {
     if (!res.ok) throw new Error(data.error || "Sample scan failed");
     applyScanResponse(data);
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
-    showToast(`Detected: ${detectedName}`);
+    showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -294,7 +566,7 @@ async function toggleLiveCamera() {
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast("Camera not available in this browser — upload a photo instead.");
+    showToast(t("scanner.cameraUnavailable"));
     return;
   }
   try {
@@ -306,9 +578,9 @@ async function toggleLiveCamera() {
     $("#scanner-preview-img").classList.add("hidden");
     $("#vf-placeholder").classList.add("hidden");
     $("#btn-capture-frame").classList.remove("hidden");
-    $("#btn-live-camera-text").textContent = "Stop Camera";
+    $("#btn-live-camera-text").textContent = t("scanner.stop");
   } catch (err) {
-    showToast("Camera permission denied or unavailable.");
+    showToast(t("scanner.cameraDenied"));
   }
 }
 
@@ -319,7 +591,7 @@ function stopCamera() {
   }
   $("#camera-video").classList.add("hidden");
   $("#btn-capture-frame").classList.add("hidden");
-  $("#btn-live-camera-text").textContent = "Live Camera";
+  $("#btn-live-camera-text").textContent = t("scanner.live");
 }
 
 function captureCameraFrame() {
@@ -367,7 +639,7 @@ async function saveScannedToJournal() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Save failed");
     if (data.id_aliment) state.scannedFood.id = data.id_aliment;
-    showToast(`Saved ${state.scannedFood.nume} (${state.portionGrams}g) to ${state.selectedMeal}`);
+    showToast(t("scanner.saved", { name: state.scannedFood.nume, g: state.portionGrams, meal: mealLabel(state.selectedMeal) }));
     loadDashboard();
   } catch (err) {
     showToast(err.message);
@@ -392,7 +664,7 @@ async function searchFoodsCatalog(query) {
   list.innerHTML = "";
 
   if (!data.foods.length) {
-    list.innerHTML = `<p class="empty-hint">No matching foods found. Try creating one below.</p>`;
+    list.innerHTML = `<p class="empty-hint">${t("modal.empty")}</p>`;
     return;
   }
 
@@ -404,7 +676,7 @@ async function searchFoodsCatalog(query) {
         <strong>${food.nume}</strong>
         <span>${food.calorii_100g} kcal &middot; C ${food.carbohidrati_100g}g &middot; P ${food.proteine_100g}g &middot; F ${food.grasimi_100g}g / 100g</span>
       </div>
-      <button type="button" class="catalog-add-btn">+ Add</button>
+      <button type="button" class="catalog-add-btn">${t("modal.add")}</button>
     `;
     item.querySelector(".catalog-add-btn").addEventListener("click", async () => {
       const grams = Math.max(10, Number($("#manual-grams-input").value) || 100);
@@ -416,7 +688,7 @@ async function searchFoodsCatalog(query) {
       });
       if (saveRes.ok) {
         closeManualModal();
-        showToast(`Added ${food.nume} (${grams}g) to ${meal}`);
+        showToast(t("scanner.saved", { name: food.nume, g: grams, meal: mealLabel(meal) }));
         loadDashboard();
         if (state.activeScreen === "statistics") loadStatistics();
       }
@@ -438,10 +710,10 @@ async function loadStatistics() {
 
 function renderStatistics(data) {
   $("#stats-today-kcal").textContent = data.today_calories;
-  $("#stats-target-badge").textContent = `Target: ${data.target_calories} kcal`;
-  $("#chart-target-label").textContent = `Target: ${data.target_calories} kcal`;
-  $("#stats-avg-text").textContent = `Period average: ${data.average_calories} kcal / day`;
-  $("#chart-title").textContent = data.period === "yearly" ? "Yearly Monthly Averages" : "Weekly Calorie Intake";
+  $("#stats-target-badge").textContent = t("stats.target", { n: data.target_calories });
+  $("#chart-target-label").textContent = t("stats.target", { n: data.target_calories });
+  $("#stats-avg-text").textContent = t("stats.avg", { n: data.average_calories });
+  $("#chart-title").textContent = data.period === "yearly" ? t("stats.yearlyTitle") : t("stats.weeklyTitle");
 
   const chartWrap = $("#bar-chart-wrap");
   chartWrap.innerHTML = "";
@@ -465,8 +737,8 @@ function renderStatistics(data) {
     col.className = `chart-col ${isHighlight ? "highlight" : ""} ${isOver ? "over" : ""}`;
     col.innerHTML = `
       <span class="chart-bar-val">${pt.calories > 0 ? pt.calories : ""}</span>
-      <div class="chart-bar" style="height: ${barPx}px" title="${pt.full_label || pt.label}: ${pt.calories} kcal"></div>
-      <span class="chart-label">${pt.label}</span>
+      <div class="chart-bar" style="height: ${barPx}px" title="${chartTooltip(pt, data.period)}"></div>
+      <span class="chart-label">${chartLabel(pt, data.period)}</span>
     `;
     chartWrap.appendChild(col);
   });
@@ -475,7 +747,7 @@ function renderStatistics(data) {
   const histEl = $("#stats-history-list");
   histEl.innerHTML = "";
   if (!data.history.length) {
-    histEl.innerHTML = `<article class="card"><p class="empty-hint">No meals logged yet. Scan a food or add one manually to see your history.</p></article>`;
+    histEl.innerHTML = `<article class="card"><p class="empty-hint">${t("stats.empty")}</p></article>`;
     return;
   }
   data.history.forEach((day) => {
@@ -483,14 +755,14 @@ function renderStatistics(data) {
     card.className = "history-card";
     card.innerHTML = `
       <div class="history-head">
-        <span class="history-date">${day.display_date}</span>
+        <span class="history-date">${formatReadableDate(day.date)}</span>
         <span class="history-total">${day.total_kcal} kcal</span>
       </div>
       <div class="history-meals-grid">
-        <div class="history-meal-pill"><span>Breakfast</span><strong>${day.Breakfast}</strong></div>
-        <div class="history-meal-pill"><span>Lunch</span><strong>${day.Lunch}</strong></div>
-        <div class="history-meal-pill"><span>Dinner</span><strong>${day.Dinner}</strong></div>
-        <div class="history-meal-pill"><span>Snacks</span><strong>${day.Snacks}</strong></div>
+        <div class="history-meal-pill"><span>${mealLabel("Breakfast")}</span><strong>${day.Breakfast}</strong></div>
+        <div class="history-meal-pill"><span>${mealLabel("Lunch")}</span><strong>${day.Lunch}</strong></div>
+        <div class="history-meal-pill"><span>${mealLabel("Dinner")}</span><strong>${day.Dinner}</strong></div>
+        <div class="history-meal-pill"><span>${mealLabel("Snacks")}</span><strong>${day.Snacks}</strong></div>
       </div>
     `;
     histEl.appendChild(card);
@@ -525,7 +797,7 @@ async function sendChatMessage(message) {
   appendChatBubble(clean, "user");
   $("#chat-input").value = "";
 
-  const typingBubble = appendChatBubble("Thinking...", "ai");
+  const typingBubble = appendChatBubble(t("chat.thinking"), "ai");
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
@@ -540,7 +812,7 @@ async function sendChatMessage(message) {
     if (state.chatHistory.length > 10) state.chatHistory = state.chatHistory.slice(-10);
   } catch (err) {
     typingBubble.remove();
-    appendChatBubble("Connection error. Please try again.", "ai");
+    appendChatBubble(t("chat.error"), "ai");
   }
 }
 
@@ -579,7 +851,7 @@ async function loadProfile() {
 
   $("#profile-initials").textContent = initials || "HV";
   $("#profile-display-name").textContent = user.nume;
-  $("#profile-display-goal").textContent = user.obiectiv;
+  $("#profile-display-goal").textContent = goalLabel(user.obiectiv);
   $("#prof-name").value = user.nume;
   const goalSelect = $("#prof-goal");
   if (user.obiectiv && !GOAL_PRESETS[user.obiectiv]) {
@@ -598,6 +870,13 @@ async function loadProfile() {
 
 /* ==================== INIT & LISTENERS ==================== */
 document.addEventListener("DOMContentLoaded", () => {
+  // Language: remembered choice, otherwise the browser preference
+  let savedLang = null;
+  try { savedLang = localStorage.getItem("hv-lang"); } catch (err) { /* private mode */ }
+  const browserLang = (navigator.language || "en").toLowerCase().startsWith("ro") ? "ro" : "en";
+  applyLanguage(savedLang || browserLang, { rerender: false });
+  $("#btn-lang").addEventListener("click", toggleLanguage);
+
   // Bottom Nav
   $$(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
@@ -664,7 +943,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     if (res.ok) {
       e.target.reset();
-      showToast("Custom food added to SQLite");
+      showToast(t("modal.added"));
       searchFoodsCatalog($("#food-search-input").value);
     }
   });
@@ -710,7 +989,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }),
     });
     if (res.ok) {
-      showToast("Daily targets updated");
+      showToast(t("profile.saved"));
       loadProfile();
     }
   });

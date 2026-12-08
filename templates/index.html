@@ -26,6 +26,8 @@
         <img class="brand-logo-img" src="/static/images/logo-healthvision.png" alt="HealthVision AI" />
       </div>
 
+      <div class="header-actions">
+        <button class="lang-btn" id="btn-lang" type="button" aria-label="Change language">EN</button>
       <button class="icon-btn notif-btn" id="btn-notifications" aria-label="Notifications">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -33,6 +35,7 @@
         </svg>
         <span class="notif-dot" id="notif-dot"></span>
       </button>
+      </div>
     </header>
 
     <!-- Notification Dropdown Panel -->
@@ -53,7 +56,7 @@
           <div class="card-top-row">
             <div>
               <span class="eyebrow-label" id="home-date-label">Today</span>
-              <h1 class="card-title">Daily Progress</h1>
+              <h1 class="card-title" data-i18n="home.progress">Daily Progress</h1>
             </div>
             <div class="kcal-pill">
               <span id="home-kcal-consumed">0</span>
@@ -75,21 +78,21 @@
           <div class="macro-grid-3">
             <div class="macro-mini-card">
               <div class="macro-dot blush"></div>
-              <span class="macro-label">Carbs</span>
+              <span class="macro-label" data-i18n="macro.carbs">Carbs</span>
               <strong class="macro-value" id="home-carbs-val">0g</strong>
               <span class="macro-target" id="home-carbs-target">of 250g</span>
               <div class="macro-mini-bar"><span class="fill-blush" id="home-carbs-bar" style="width:0%"></span></div>
             </div>
             <div class="macro-mini-card">
               <div class="macro-dot teal"></div>
-              <span class="macro-label">Proteins</span>
+              <span class="macro-label" data-i18n="macro.proteins">Proteins</span>
               <strong class="macro-value" id="home-proteins-val">0g</strong>
               <span class="macro-target" id="home-proteins-target">of 140g</span>
               <div class="macro-mini-bar"><span class="fill-teal" id="home-proteins-bar" style="width:0%"></span></div>
             </div>
             <div class="macro-mini-card">
               <div class="macro-dot almond"></div>
-              <span class="macro-label">Fats</span>
+              <span class="macro-label" data-i18n="macro.fats">Fats</span>
               <strong class="macro-value" id="home-fats-val">0g</strong>
               <span class="macro-target" id="home-fats-target">of 65g</span>
               <div class="macro-mini-bar"><span class="fill-almond" id="home-fats-bar" style="width:0%"></span></div>
@@ -106,7 +109,7 @@
               </svg>
             </div>
             <div>
-              <h2 class="section-subtitle">Log Water Intake</h2>
+              <h2 class="section-subtitle" data-i18n="water.title">Log Water Intake</h2>
               <p class="water-readout">
                 <strong id="home-water-val">500</strong>
                 <span class="muted"> / <span id="home-water-target">2000</span> ml</span>
@@ -117,15 +120,15 @@
             </div>
           </div>
           <div class="water-controls">
-            <button class="circle-step-btn outline" id="btn-water-minus" aria-label="Decrease water by 250ml">&minus;</button>
-            <button class="circle-step-btn solid" id="btn-water-plus" aria-label="Increase water by 250ml">+</button>
+            <button class="circle-step-btn outline" id="btn-water-minus" data-i18n-aria="water.minus" aria-label="Decrease water by 250ml">&minus;</button>
+            <button class="circle-step-btn solid" id="btn-water-plus" data-i18n-aria="water.plus" aria-label="Increase water by 250ml">+</button>
           </div>
         </article>
 
         <!-- Planned Meals 2x2 Grid -->
         <div class="section-header-row">
-          <h2 class="section-title">Planned Meals</h2>
-          <button class="text-btn" id="btn-go-scanner-shortcut">Scan Food &rarr;</button>
+          <h2 class="section-title" data-i18n="planned.title">Planned Meals</h2>
+          <button class="text-btn" id="btn-go-scanner-shortcut" data-i18n="planned.scan">Scan Food &rarr;</button>
         </div>
         <div class="meals-grid-2x2" id="planned-meals-grid">
           <!-- Populated dynamically -->
@@ -133,11 +136,11 @@
 
         <!-- Today's Logged Foods -->
         <div class="section-header-row">
-          <h2 class="section-title">Today's Log</h2>
+          <h2 class="section-title" data-i18n="log.title">Today's Log</h2>
           <span class="muted-count" id="home-log-count">0 items</span>
         </div>
         <div class="card log-list-card" id="home-log-list">
-          <p class="empty-hint">No meals logged yet today. Tap + or Scanner to add.</p>
+          <p class="empty-hint" data-i18n="log.empty">No meals logged yet today. Tap + or Scanner to add.</p>
         </div>
       </section>
 
@@ -145,9 +148,9 @@
       <section class="screen" id="screen-scanner" aria-label="AI Food Scanner">
         <div class="screen-intro">
           <div>
-            <h1 class="screen-heading">AI Food Scanner</h1>
+            <h1 class="screen-heading" data-i18n="scanner.title">AI Food Scanner</h1>
           </div>
-          <span class="ai-status-pill" id="scanner-engine-pill">AI Scanner Ready</span>
+          <span class="ai-status-pill" id="scanner-engine-pill" data-i18n="scanner.ready">AI Scanner Ready</span>
         </div>
 
         <!-- Camera Viewfinder -->
@@ -169,13 +172,13 @@
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
               </div>
-              <p class="vf-hint-title">Upload or capture a food photo</p>
-              <p class="vf-hint-sub">Try the Apple demo below or pick any image</p>
+              <p class="vf-hint-title" data-i18n="scanner.hintTitle">Upload or capture a food photo</p>
+              <p class="vf-hint-sub" data-i18n="scanner.hintSub">Try the Apple demo below or pick any image</p>
             </div>
 
             <div class="vf-scan-overlay hidden" id="vf-scan-overlay">
               <div class="scan-line"></div>
-              <span class="scan-status-text">Analyzing with Vision AI...</span>
+              <span class="scan-status-text" data-i18n="scanner.analyzing">Analyzing with Vision AI...</span>
             </div>
           </div>
 
@@ -183,23 +186,23 @@
           <div class="scanner-source-bar">
             <label class="source-btn" for="food-file-input">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              Upload Photo
+              <span data-i18n="scanner.upload">Upload Photo</span>
             </label>
             <input type="file" id="food-file-input" accept="image/*" class="hidden" />
 
             <button class="source-btn" id="btn-live-camera" type="button">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              <span id="btn-live-camera-text">Live Camera</span>
+              <span id="btn-live-camera-text" data-i18n="scanner.live">Live Camera</span>
             </button>
 
-            <button class="source-btn accent hidden" id="btn-capture-frame" type="button">Capture</button>
+            <button class="source-btn accent hidden" id="btn-capture-frame" type="button" data-i18n="scanner.capture">Capture</button>
           </div>
 
           <div class="sample-strip">
-            <span class="sample-label">Quick test:</span>
-            <button class="sample-chip" data-sample="apple_sample.png">Apple (Demo)</button>
-            <button class="sample-chip" data-sample="banana_sample.png">Banana</button>
-            <button class="sample-chip" data-sample="salad_sample.png">Salad Bowl</button>
+            <span class="sample-label" data-i18n="scanner.quickTest">Quick test:</span>
+            <button class="sample-chip" data-sample="apple_sample.png" data-i18n="scanner.sampleApple">Apple (Demo)</button>
+            <button class="sample-chip" data-sample="banana_sample.png" data-i18n="scanner.sampleBanana">Banana</button>
+            <button class="sample-chip" data-sample="salad_sample.png" data-i18n="scanner.sampleSalad">Salad Bowl</button>
           </div>
         </div>
 
@@ -226,17 +229,17 @@
           <div class="macro-grid-3 compact">
             <div class="macro-mini-card compact">
               <div class="macro-dot blush"></div>
-              <span class="macro-label">Carbs</span>
+              <span class="macro-label" data-i18n="macro.carbs">Carbs</span>
               <strong class="macro-value" id="scan-calc-carbs">0g</strong>
             </div>
             <div class="macro-mini-card compact">
               <div class="macro-dot teal"></div>
-              <span class="macro-label">Proteins</span>
+              <span class="macro-label" data-i18n="macro.proteins">Proteins</span>
               <strong class="macro-value" id="scan-calc-proteins">0g</strong>
             </div>
             <div class="macro-mini-card compact">
               <div class="macro-dot almond"></div>
-              <span class="macro-label">Fats</span>
+              <span class="macro-label" data-i18n="macro.fats">Fats</span>
               <strong class="macro-value" id="scan-calc-fats">0g</strong>
             </div>
           </div>
@@ -244,7 +247,7 @@
           <!-- Portion Adjustment Slider + Grams Input -->
           <div class="portion-box">
             <div class="portion-header">
-              <label for="portion-grams-input" class="portion-title">Portion Weight Adjustment</label>
+              <label for="portion-grams-input" class="portion-title" data-i18n="scanner.portion">Portion Weight Adjustment</label>
               <div class="portion-input-wrap">
                 <input type="number" id="portion-grams-input" min="10" max="1500" step="5" value="100" />
                 <span>g</span>
@@ -270,8 +273,8 @@
 
           <!-- Actions -->
           <div class="scanner-actions">
-            <button type="button" class="btn-secondary" id="btn-add-manual">+ Add Food Manually</button>
-            <button type="button" class="btn-primary" id="btn-save-scan" disabled>Save to Daily Log</button>
+            <button type="button" class="btn-secondary" id="btn-add-manual" data-i18n="scanner.addManual">+ Add Food Manually</button>
+            <button type="button" class="btn-primary" id="btn-save-scan" data-i18n="scanner.save" disabled>Save to Daily Log</button>
           </div>
         </article>
       </section>
@@ -279,17 +282,17 @@
       <!-- ==================== SCREEN 3: STATISTICS ==================== -->
       <section class="screen" id="screen-statistics" aria-label="Statistics">
         <div class="screen-intro">
-          <h1 class="screen-heading">Statistics</h1>
+          <h1 class="screen-heading" data-i18n="stats.title">Statistics</h1>
           <div class="segmented-switch" role="tablist">
-            <button class="seg-btn active" data-period="weekly" role="tab" aria-selected="true">Weekly</button>
-            <button class="seg-btn" data-period="yearly" role="tab" aria-selected="false">Yearly</button>
+            <button class="seg-btn active" data-period="weekly" role="tab" aria-selected="true" data-i18n="stats.weekly">Weekly</button>
+            <button class="seg-btn" data-period="yearly" role="tab" aria-selected="false" data-i18n="stats.yearly">Yearly</button>
           </div>
         </div>
 
         <!-- Teal Gradient Summary Card -->
         <article class="card stats-gradient-card">
           <div class="stats-grad-top">
-            <span class="stats-grad-label">Today's Intake</span>
+            <span class="stats-grad-label" data-i18n="stats.todayIntake">Today's Intake</span>
             <span class="stats-grad-badge" id="stats-target-badge">Target: 2000 kcal</span>
           </div>
           <div class="stats-grad-value">
@@ -315,8 +318,8 @@
 
         <!-- Details Summary (Chronological History) -->
         <div class="section-header-row">
-          <h2 class="section-title">Details Summary</h2>
-          <span class="muted-count">By meal</span>
+          <h2 class="section-title" data-i18n="stats.details">Details Summary</h2>
+          <span class="muted-count" data-i18n="stats.byMeal">By meal</span>
         </div>
         <div class="history-list" id="stats-history-list">
           <!-- Rendered dynamically -->
@@ -327,34 +330,34 @@
       <section class="screen" id="screen-chat" aria-label="AI Nutrition Chat">
         <div class="screen-intro">
           <div>
-            <h1 class="screen-heading">AI Nutrition Coach</h1>
-            <p class="screen-sub">Grounded in your real-time SQLite intake &amp; goals</p>
+            <h1 class="screen-heading" data-i18n="chat.title">AI Nutrition Coach</h1>
+            <p class="screen-sub" data-i18n="chat.sub">Grounded in your real-time SQLite intake &amp; goals</p>
           </div>
         </div>
 
         <div class="chat-quick-prompts">
-          <button class="prompt-chip" data-prompt="How much protein do I still need today?">Protein gap</button>
-          <button class="prompt-chip" data-prompt="Suggest a balanced dinner for my remaining calories">Dinner idea</button>
-          <button class="prompt-chip" data-prompt="How is my water intake today?">Hydration check</button>
+          <button class="prompt-chip" data-prompt="How much protein do I still need today?" data-prompt-i18n="chat.proteinPrompt" data-i18n="chat.proteinChip">Protein gap</button>
+          <button class="prompt-chip" data-prompt="Suggest a balanced dinner for my remaining calories" data-prompt-i18n="chat.dinnerPrompt" data-i18n="chat.dinnerChip">Dinner idea</button>
+          <button class="prompt-chip" data-prompt="How is my water intake today?" data-prompt-i18n="chat.waterPrompt" data-i18n="chat.waterChip">Hydration check</button>
         </div>
 
         <div class="card chat-box" id="chat-messages">
           <div class="chat-bubble ai">
             <span class="chat-sender">HealthVision AI</span>
-            <p>Hello! I can analyze your logged meals, remaining calorie budget, macro balance, and water intake. How can I help today?</p>
+            <p data-i18n="chat.welcome">Hello! I can analyze your logged meals, remaining calorie budget, macro balance, and water intake. How can I help today?</p>
           </div>
         </div>
 
         <form class="chat-input-bar" id="chat-form">
-          <input type="text" id="chat-input" placeholder="Ask about calories, macros, or meal ideas..." autocomplete="off" />
-          <button type="submit" class="btn-primary chat-send-btn">Send</button>
+          <input type="text" id="chat-input" data-i18n-placeholder="chat.placeholder" placeholder="Ask about calories, macros, or meal ideas..." autocomplete="off" />
+          <button type="submit" class="btn-primary chat-send-btn" data-i18n="chat.send">Send</button>
         </form>
       </section>
 
       <!-- ==================== SCREEN 5: PROFILE ==================== -->
       <section class="screen" id="screen-profile" aria-label="Profile & Goals">
         <div class="screen-intro">
-          <h1 class="screen-heading">Profile &amp; Goals</h1>
+          <h1 class="screen-heading" data-i18n="profile.title">Profile &amp; Goals</h1>
         </div>
 
         <article class="card profile-hero-card">
@@ -366,14 +369,14 @@
         </article>
 
         <article class="card">
-          <h2 class="section-subtitle">Daily Nutrition Targets</h2>
+          <h2 class="section-subtitle" data-i18n="profile.targets">Daily Nutrition Targets</h2>
           <form class="profile-form" id="profile-form">
             <div class="form-field">
-              <label for="prof-name">Full Name</label>
+              <label for="prof-name" data-i18n="profile.name">Full Name</label>
               <input type="text" id="prof-name" required />
             </div>
             <div class="form-field">
-              <label for="prof-goal">Fitness Goal</label>
+              <label for="prof-goal" data-i18n="profile.goal">Fitness Goal</label>
               <select id="prof-goal" required>
                 <option value="Lose Weight">Lose Weight</option>
                 <option value="Lean &amp; Toned">Lean &amp; Toned (Recomposition)</option>
@@ -384,33 +387,33 @@
                 <option value="Athletic Performance">Athletic Performance</option>
                 <option value="Keto / Low Carb">Keto / Low Carb</option>
               </select>
-              <p class="profile-goal-sub">Changing the goal fills in the daily targets below.</p>
+              <p class="profile-goal-sub" data-i18n="profile.goalHint">Changing the goal fills in the daily targets below.</p>
             </div>
             <div class="form-grid-2">
               <div class="form-field">
-                <label for="prof-kcal">Calorie Target (kcal)</label>
+                <label for="prof-kcal" data-i18n="profile.kcal">Calorie Target (kcal)</label>
                 <input type="number" id="prof-kcal" min="1000" max="6000" required />
               </div>
               <div class="form-field">
-                <label for="prof-water">Water Target (ml)</label>
+                <label for="prof-water" data-i18n="profile.water">Water Target (ml)</label>
                 <input type="number" id="prof-water" min="500" max="6000" step="100" required />
               </div>
             </div>
             <div class="form-grid-3">
               <div class="form-field">
-                <label for="prof-carbs">Carbs (g)</label>
+                <label for="prof-carbs" data-i18n="profile.carbs">Carbs (g)</label>
                 <input type="number" id="prof-carbs" min="20" max="800" required />
               </div>
               <div class="form-field">
-                <label for="prof-proteins">Proteins (g)</label>
+                <label for="prof-proteins" data-i18n="profile.proteins">Proteins (g)</label>
                 <input type="number" id="prof-proteins" min="20" max="400" required />
               </div>
               <div class="form-field">
-                <label for="prof-fats">Fats (g)</label>
+                <label for="prof-fats" data-i18n="profile.fats">Fats (g)</label>
                 <input type="number" id="prof-fats" min="15" max="300" required />
               </div>
             </div>
-            <button type="submit" class="btn-primary full-width">Save Targets</button>
+            <button type="submit" class="btn-primary full-width" data-i18n="profile.save">Save Targets</button>
           </form>
         </article>
       </section>
@@ -420,25 +423,25 @@
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-item active" data-screen="home">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>Home</span>
+        <span data-i18n="nav.home">Home</span>
       </button>
       <button class="nav-item" data-screen="statistics">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Statistics</span>
+        <span data-i18n="nav.statistics">Statistics</span>
       </button>
       <button class="nav-item nav-scanner" data-screen="scanner">
         <span class="scanner-fab">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
         </span>
-        <span>Scanner</span>
+        <span data-i18n="nav.scanner">Scanner</span>
       </button>
       <button class="nav-item" data-screen="chat">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>AI Chat</span>
+        <span data-i18n="nav.chat">AI Chat</span>
       </button>
       <button class="nav-item" data-screen="profile">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>Profile</span>
+        <span data-i18n="nav.profile">Profile</span>
       </button>
     </nav>
   </div>
@@ -448,14 +451,14 @@
     <div class="modal-sheet">
       <div class="modal-head">
         <div>
-          <h3 id="modal-food-title">Add Food Manually</h3>
-          <p class="modal-sub">Search SQLite nutrition catalog or create a custom food</p>
+          <h3 id="modal-food-title" data-i18n="modal.title">Add Food Manually</h3>
+          <p class="modal-sub" data-i18n="modal.sub">Search SQLite nutrition catalog or create a custom food</p>
         </div>
         <button class="icon-btn" id="btn-close-manual-modal" aria-label="Close modal">&times;</button>
       </div>
 
       <div class="search-row">
-        <input type="search" id="food-search-input" placeholder="Search food (e.g., Apple, Salmon, Oatmeal)..." />
+        <input type="search" id="food-search-input" data-i18n-placeholder="modal.search" placeholder="Search food (e.g., Apple, Salmon, Oatmeal)..." />
         <select id="manual-meal-select" aria-label="Meal type">
           <option value="Breakfast">Breakfast</option>
           <option value="Lunch">Lunch</option>
@@ -465,25 +468,25 @@
       </div>
 
       <div class="manual-grams-row">
-        <label for="manual-grams-input">Portion weight (g):</label>
+        <label for="manual-grams-input" data-i18n="modal.portion">Portion weight (g):</label>
         <input type="number" id="manual-grams-input" min="10" max="1500" step="5" value="100" />
       </div>
 
       <div class="food-catalog-list" id="food-catalog-list"></div>
 
       <details class="custom-food-accordion">
-        <summary>+ Create custom food in database</summary>
+        <summary data-i18n="modal.custom">+ Create custom food in database</summary>
         <form id="custom-food-form" class="custom-food-form">
-          <input type="text" id="cf-name" placeholder="Food name (e.g. Protein Shake)" required />
+          <input type="text" id="cf-name" data-i18n-placeholder="modal.foodName" placeholder="Food name (e.g. Protein Shake)" required />
           <div class="form-grid-2">
-            <input type="number" id="cf-kcal" placeholder="Kcal / 100g" step="0.1" required />
-            <input type="number" id="cf-carbs" placeholder="Carbs g / 100g" step="0.1" required />
+            <input type="number" id="cf-kcal" data-i18n-placeholder="modal.kcal" placeholder="Kcal / 100g" step="0.1" required />
+            <input type="number" id="cf-carbs" data-i18n-placeholder="modal.carbs" placeholder="Carbs g / 100g" step="0.1" required />
           </div>
           <div class="form-grid-2">
-            <input type="number" id="cf-prot" placeholder="Proteins g / 100g" step="0.1" required />
-            <input type="number" id="cf-fats" placeholder="Fats g / 100g" step="0.1" required />
+            <input type="number" id="cf-prot" data-i18n-placeholder="modal.proteins" placeholder="Proteins g / 100g" step="0.1" required />
+            <input type="number" id="cf-fats" data-i18n-placeholder="modal.fats" placeholder="Fats g / 100g" step="0.1" required />
           </div>
-          <button type="submit" class="btn-secondary full-width">Add to Catalog</button>
+          <button type="submit" class="btn-secondary full-width" data-i18n="modal.addCatalog">Add to Catalog</button>
         </form>
       </details>
     </div>
