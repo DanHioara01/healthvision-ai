@@ -717,7 +717,11 @@ body {
   border-bottom-right-radius: 6px;
 }
 
+/* Absolutely positioned so the media box is exactly the frame: as a grid item
+   the picture kept its intrinsic height and the frame clipped it. */
 .vf-media {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
