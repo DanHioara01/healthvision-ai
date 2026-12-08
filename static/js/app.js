@@ -257,7 +257,8 @@ async function scanUploadedFile(file) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Scan failed");
     applyScanResponse(data);
-    showToast(`Detected: ${data.food.nume}`);
+    const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
+    showToast(`Detected: ${detectedName}`);
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -279,7 +280,8 @@ async function scanSample(sampleName) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Sample scan failed");
     applyScanResponse(data);
-    showToast(`Detected: ${data.food.nume}`);
+    const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
+    showToast(`Detected: ${detectedName}`);
   } catch (err) {
     showToast(err.message);
   } finally {
