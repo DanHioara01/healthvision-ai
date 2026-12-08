@@ -10,6 +10,7 @@ const state = {
   dashboard: null,
   chatHistory: [],
   lastScan: null,
+  scanSeq: 0, // increments per scan so late answers from an older tap are dropped
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -39,6 +40,7 @@ const I18N = {
     "scanner.upload": "Upload Photo", "scanner.live": "Live Camera", "scanner.stop": "Stop Camera", "scanner.capture": "Capture",
     "scanner.quickTest": "Quick test:", "scanner.sampleApple": "Apple (Demo)", "scanner.sampleBanana": "Banana", "scanner.sampleSalad": "Salad Bowl",
     "scanner.waiting": "Waiting for scan", "scanner.dbBadge": "Database",
+    "scanner.scanning": "Scanning…",
     "scanner.selectMeal": "Select or upload a meal",
     "scanner.confidence": "{n}% confidence",
     "scanner.notInDb": "Not in database yet",
@@ -117,6 +119,7 @@ const I18N = {
     "scanner.upload": "Încarcă poză", "scanner.live": "Cameră live", "scanner.stop": "Oprește camera", "scanner.capture": "Captează",
     "scanner.quickTest": "Test rapid:", "scanner.sampleApple": "Măr (demo)", "scanner.sampleBanana": "Banană", "scanner.sampleSalad": "Bol de salată",
     "scanner.waiting": "Așteaptă scanarea", "scanner.dbBadge": "Bază de date",
+    "scanner.scanning": "Se scanează…",
     "scanner.selectMeal": "Selectează sau încarcă o masă",
     "scanner.confidence": "{n}% încredere",
     "scanner.notInDb": "Încă nu e în baza de date",
@@ -515,32 +518,55 @@ function applyScanResponse(data) {
   recalcScannedMacros();
 }
 
+function beginScan() {
+  // Clear the previous result before the request goes out: the card used to keep
+  // showing the food detected by the last scan until the new answer arrived, and
+  // a slow answer could overwrite a newer tap.
+  state.scanSeq += 1;
+  state.scannedFood = null;
+  state.lastScan = null;
+  $("#scan-food-name").textContent = t("scanner.scanning");
+  $("#scan-confidence-badge").textContent = t("scanner.scanning");
+  $("#scan-category-badge").textContent = t("scanner.dbBadge");
+  const altRow = $("#scan-alt-chips");
+  altRow.innerHTML = "";
+  altRow.classList.add("hidden");
+  $("#scan-calc-kcal").textContent = "—";
+  $("#scan-calc-carbs").textContent = "—";
+  $("#scan-calc-proteins").textContent = "—";
+  $("#scan-calc-fats").textContent = "—";
+  $("#btn-save-scan").disabled = true;
+  setScanningState(true);
+  return state.scanSeq;
+}
+
 async function scanUploadedFile(file) {
   stopCamera();
+  const scanId = beginScan();
   const objectUrl = URL.createObjectURL(file);
   showPreviewImage(objectUrl);
-  setScanningState(true);
 
   try {
     const formData = new FormData();
     formData.append("image", file);
     const res = await fetch("/api/scan", { method: "POST", body: formData });
     const data = await res.json();
+    if (scanId !== state.scanSeq) return; // a newer scan already replaced this one
     if (!res.ok) throw new Error(data.error || "Scan failed");
     applyScanResponse(data);
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
     showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
-    showToast(err.message);
+    if (scanId === state.scanSeq) showToast(err.message);
   } finally {
-    setScanningState(false);
+    if (scanId === state.scanSeq) setScanningState(false);
   }
 }
 
 async function scanSample(sampleName) {
   stopCamera();
+  const scanId = beginScan();
   showPreviewImage(`/static/samples/${sampleName}`);
-  setScanningState(true);
 
   try {
     const res = await fetch("/api/scan", {
@@ -549,14 +575,15 @@ async function scanSample(sampleName) {
       body: JSON.stringify({ sample: sampleName }),
     });
     const data = await res.json();
+    if (scanId !== state.scanSeq) return; // a newer scan already replaced this one
     if (!res.ok) throw new Error(data.error || "Sample scan failed");
     applyScanResponse(data);
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
     showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
-    showToast(err.message);
+    if (scanId === state.scanSeq) showToast(err.message);
   } finally {
-    setScanningState(false);
+    if (scanId === state.scanSeq) setScanningState(false);
   }
 }
 
