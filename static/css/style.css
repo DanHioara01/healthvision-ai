@@ -71,6 +71,13 @@ body {
   place-items: center;
 }
 
+.brand-logo-img {
+  display: block;
+  height: 26px;
+  width: auto;
+  max-width: 58vw;
+}
+
 .brand-text {
   display: flex;
   flex-direction: column;

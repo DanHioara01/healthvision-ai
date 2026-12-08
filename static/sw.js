@@ -6,13 +6,14 @@
  * calories, water and journal data stay live.
  */
 
-const CACHE_NAME = 'healthvision-ai-v3';
+const CACHE_NAME = 'healthvision-ai-v4';
 
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
   '/static/css/style.css',
   '/static/js/app.js',
+  '/static/images/logo-healthvision.png',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   '/static/images/meal_breakfast.png',
