@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import time
 from typing import Any, Dict, List, Optional
 
 import requests
@@ -101,30 +102,51 @@ def analyze_food_image(
         "Use standard USDA nutritional values per 100g."
     )
 
-    try:
-        resp = requests.post(
-            GROQ_CHAT_URL,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": GROQ_VISION_MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": prompt},
-                            {"type": "image_url", "image_url": {"url": data_uri}},
-                        ],
-                    }
+    payload = {
+        "model": GROQ_VISION_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": data_uri}},
                 ],
-                "temperature": 0.1,
-                "max_tokens": 500,
-            },
-            timeout=25,
-        )
-        if resp.status_code != 200:
+            }
+        ],
+        "temperature": 0.1,
+        "max_tokens": 500,
+    }
+
+    try:
+        # Tapping several samples quickly fires concurrent scans, which used to hit
+        # the rate limit and drop the whole request to the offline guesser.
+        resp = None
+        for attempt in range(2):
+            try:
+                resp = requests.post(
+                    GROQ_CHAT_URL,
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                    timeout=25,
+                )
+            except requests.RequestException:
+                resp = None
+                if attempt == 0:
+                    time.sleep(0.8)
+                    continue
+                return None
+
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt == 0:
+                    time.sleep(0.8)
+                    continue
+                return None
+            break
+
+        if resp is None or resp.status_code != 200:
             return None
 
         content = resp.json()["choices"][0]["message"].get("content", "")

@@ -11,6 +11,7 @@ const state = {
   chatHistory: [],
   lastScan: null,
   scanSeq: 0, // increments per scan so late answers from an older tap are dropped
+  scanAbort: null, // lets a new tap cancel the request that is still running
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -543,13 +544,20 @@ function beginScan() {
 async function scanUploadedFile(file) {
   stopCamera();
   const scanId = beginScan();
+  state.scanAbort?.abort();
+  const controller = new AbortController();
+  state.scanAbort = controller;
   const objectUrl = URL.createObjectURL(file);
   showPreviewImage(objectUrl);
 
   try {
     const formData = new FormData();
     formData.append("image", file);
-    const res = await fetch("/api/scan", { method: "POST", body: formData });
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      body: formData,
+      signal: controller.signal,
+    });
     const data = await res.json();
     if (scanId !== state.scanSeq) return; // a newer scan already replaced this one
     if (!res.ok) throw new Error(data.error || "Scan failed");
@@ -557,7 +565,7 @@ async function scanUploadedFile(file) {
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
     showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
-    if (scanId === state.scanSeq) showToast(err.message);
+    if (err.name !== "AbortError" && scanId === state.scanSeq) showToast(err.message);
   } finally {
     if (scanId === state.scanSeq) setScanningState(false);
   }
@@ -566,6 +574,9 @@ async function scanUploadedFile(file) {
 async function scanSample(sampleName) {
   stopCamera();
   const scanId = beginScan();
+  state.scanAbort?.abort();
+  const controller = new AbortController();
+  state.scanAbort = controller;
   showPreviewImage(`/static/samples/${sampleName}`);
 
   try {
@@ -573,6 +584,7 @@ async function scanSample(sampleName) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sample: sampleName }),
+      signal: controller.signal,
     });
     const data = await res.json();
     if (scanId !== state.scanSeq) return; // a newer scan already replaced this one
@@ -581,7 +593,7 @@ async function scanSample(sampleName) {
     const detectedName = data.food?.nume || data.ai_nutrition?.nume || data.predicted_food;
     showToast(t("scanner.detected", { name: detectedName }));
   } catch (err) {
-    if (scanId === state.scanSeq) showToast(err.message);
+    if (err.name !== "AbortError" && scanId === state.scanSeq) showToast(err.message);
   } finally {
     if (scanId === state.scanSeq) setScanningState(false);
   }

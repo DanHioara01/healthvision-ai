@@ -274,9 +274,10 @@ class FoodClassifier:
 
         if green_ratio >= 0.12 and warm_ratio >= 0.08:
             bowl_score = round(80.0 + min(12.0, green_ratio * 40.0), 1)
+            # Offer plate-like candidates even when the catalog has no such row,
+            # otherwise a mixed plate falls through to a single-fruit profile.
             for food_name in ("Quinoa Salad Bowl", "Steamed Broccoli"):
-                if food_name in scores:
-                    scores[food_name] = max(scores[food_name], bowl_score)
+                scores[food_name] = max(scores.get(food_name, 0.0), bowl_score)
             for fruit in ("Orange", "Apple", "Strawberry", "Banana"):
                 if fruit in scores and scores[fruit] < 90.0:
                     scores[fruit] = 60.0
