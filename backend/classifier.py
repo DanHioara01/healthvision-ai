@@ -213,6 +213,8 @@ class FoodClassifier:
         top3: List[Dict[str, Any]]
         engine = self.engine_name
         backend = self.backend
+        ai_nutrition = None
+        estimated_grams = None
 
         if self.is_local_model_ready():
             top3 = self.top3(image_bytes, filename_hint)
@@ -230,6 +232,10 @@ class FoodClassifier:
             if groq_result is not None:
                 engine = groq_result["engine"]
                 backend = "groq"
+                # Nutrition estimated by the vision model, used when the food is
+                # not in the local Food-101 catalog (apple, banana, a salad bowl).
+                ai_nutrition = groq_result.get("ai_nutrition")
+                estimated_grams = groq_result.get("estimated_grams")
                 top3 = [
                     {
                         "rank": i + 1,
@@ -256,6 +262,8 @@ class FoodClassifier:
             "engine": engine,
             "backend": backend,
             "model": self.model_name,
+            "ai_nutrition": ai_nutrition,
+            "estimated_grams": estimated_grams,
             "predicted_food": primary["food_name"],
             "predicted_class": primary["class"],
             "raw_label": primary["class"],

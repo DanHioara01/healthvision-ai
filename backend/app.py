@@ -257,7 +257,7 @@ def _run_prediction(image_bytes: bytes, filename_hint: str) -> Dict[str, Any]:
         primary = top3[0] if top3 else {"class": "", "food_name": "", "confidence": 0.0, "food": None}
         primary_food = primary.get("food")
         meta = load_food_metadata().get(primary["class"], {})
-        estimated_grams = int(meta.get("portion", 100))
+        estimated_grams = int(meta.get("portion") or prediction.get("estimated_grams") or 100)
 
         nutrition = None
         if primary_food:
@@ -283,6 +283,7 @@ def _run_prediction(image_bytes: bytes, filename_hint: str) -> Dict[str, Any]:
             "predicted_food": prediction["predicted_food"],
             "predicted_class": prediction.get("predicted_class", ""),
             "raw_label": prediction.get("raw_label", ""),
+            "ai_nutrition": prediction.get("ai_nutrition"),
             "confidence": prediction["confidence"],
             "accepted": bool(prediction.get("accepted", False)),
             "threshold": prediction.get("threshold", CONFIDENCE_THRESHOLD),
@@ -568,6 +569,9 @@ def api_scan():
                 "carbohidrati_100g": meta["carbs"],
                 "grasimi_100g": meta["fat"],
             }
+        elif result.get("ai_nutrition"):
+            # Food outside Food-101 (apple, banana): use the vision model's estimate.
+            ai_nutrition = result["ai_nutrition"]
 
     return jsonify(
         {
