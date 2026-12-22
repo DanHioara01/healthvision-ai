@@ -26,7 +26,7 @@ DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "healthvisio
 
 def is_postgres() -> bool:
     """True when the app is configured to talk to PostgreSQL (e.g. Supabase)."""
-    return bool(DATABASE_URL)
+    return DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 
 def _to_pg(sql: str) -> str:

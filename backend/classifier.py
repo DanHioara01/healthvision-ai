@@ -46,6 +46,9 @@ HF_FOOD101_MODEL_ID = os.environ.get("FOOD101_HF_MODEL_ID", "nateraw/vit-base-fo
 # Temperature scaling (logits / T) calibrates them so the 60% threshold is useful.
 # The Keras MobileNetV2 trained by ml/train.py does not use this scaling.
 HF_TEMPERATURE = float(os.environ.get("FOOD101_TEMPERATURE", "0.25"))
+# The PyTorch fallback loads a ~350 MB model into RAM. On a small server (512 MB)
+# set FOOD101_LOCAL_FALLBACK=off so scans use Groq Vision or the offline guesser.
+LOCAL_FALLBACK_ENABLED = os.environ.get("FOOD101_LOCAL_FALLBACK", "1").strip().lower() not in ("0", "off", "false", "no")
 CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "60"))
 
 
@@ -100,18 +103,19 @@ class FoodClassifier:
                 print(f"[classifier] Keras model not loaded: {exc}")
 
         # 2) MobileNetV2 fine-tuned on Food-101 via PyTorch / transformers
-        try:
-            from transformers import AutoImageProcessor, AutoModelForImageClassification  # type: ignore
+        if LOCAL_FALLBACK_ENABLED:
+            try:
+                from transformers import AutoImageProcessor, AutoModelForImageClassification  # type: ignore
 
-            self._processor = AutoImageProcessor.from_pretrained(HF_FOOD101_MODEL_ID)
-            self._torch_model = AutoModelForImageClassification.from_pretrained(HF_FOOD101_MODEL_ID)
-            self._torch_model.eval()
-            self.backend = "torch-food101"
-            self.model_name = HF_FOOD101_MODEL_ID
-            self.engine_name = f"Food-101 fallback (PyTorch) · {HF_FOOD101_MODEL_ID}"
-            return
-        except Exception as exc:
-            print(f"[classifier] PyTorch Food-101 model not loaded: {exc}")
+                self._processor = AutoImageProcessor.from_pretrained(HF_FOOD101_MODEL_ID)
+                self._torch_model = AutoModelForImageClassification.from_pretrained(HF_FOOD101_MODEL_ID)
+                self._torch_model.eval()
+                self.backend = "torch-food101"
+                self.model_name = HF_FOOD101_MODEL_ID
+                self.engine_name = f"Food-101 fallback (PyTorch) · {HF_FOOD101_MODEL_ID}"
+                return
+            except Exception as exc:
+                print(f"[classifier] PyTorch Food-101 model not loaded: {exc}")
 
         # 3) Nothing local: Groq Vision or the offline guesser handle the request
         self.backend = "none"

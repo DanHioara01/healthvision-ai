@@ -40,6 +40,7 @@ sample (`{"sample": "pizza_sample.jpg"}`). `backend/classifier.py` tries, in ord
    (needs TensorFlow). This is the project model.
 2. `nateraw/vit-base-food101` - public Food-101 checkpoint (PyTorch/transformers),
    local demo fallback for machines without TensorFlow (temperature calibrated).
+   Set `FOOD101_LOCAL_FALLBACK=off` on a 512 MB server to skip it and use Groq Vision.
 3. Groq Vision (`GROQ_API_KEY` in `.env`) - only if no local model is loaded.
 4. Offline guess from the filename.
 
