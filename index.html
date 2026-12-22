@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HealthVision AI — Recunoașterea mâncării din imagini</title>
+  <meta name="description" content="HealthVision AI identifică preparatul dintr-o fotografie, arată valorile nutriționale și ține jurnalul zilnic. Model MobileNetV2 antrenat pe Food-101.">
+  <link rel="icon" href="frontend/static/images/logo-healthvision.png">
+  <style>
+    :root {
+      --graphite: #333232;
+      --teal: #9ABCA7;
+      --teal-dark: #6f9982;
+      --blush: #F7B2AD;
+      --almond: #CEB7B3;
+      --silver: #B7B7B7;
+      --bg: #F8F9FA;
+      --white: #FFFFFF;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--graphite);
+      background: var(--bg);
+      line-height: 1.55;
+    }
+    .wrap { width: min(1080px, 92vw); margin: 0 auto; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(248, 249, 250, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #e6e8ea;
+    }
+    header .wrap { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+    header img { width: 40px; height: 40px; border-radius: 12px; }
+    header .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.2px; }
+    header nav { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    header nav a { color: var(--graphite); text-decoration: none; font-size: 0.92rem; padding: 8px 10px; border-radius: 10px; }
+    header nav a:hover { background: #ecefef; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 20px; border-radius: 999px;
+      font-weight: 600; font-size: 0.98rem; text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--graphite); color: #fff; box-shadow: 0 6px 18px rgba(51, 50, 50, 0.18); }
+    .btn-primary:hover { background: #1f1e1e; }
+    .btn-secondary { background: var(--white); color: var(--graphite); border: 1px solid #dfe3e5; }
+    .btn-small { padding: 9px 16px; font-size: 0.9rem; }
+    .hero { padding: 64px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(154, 188, 167, 0.28); color: #3d5c4a;
+      font-size: 0.82rem; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.5px; }
+    .lead { font-size: 1.08rem; color: #55595c; margin: 0 0 26px; max-width: 34rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .note { font-size: 0.86rem; color: #6b7073; margin: 0; }
+    .hero-shot {
+      background: var(--white); border-radius: var(--radius); padding: 12px;
+      box-shadow: 0 18px 40px rgba(51, 50, 50, 0.12);
+      transform: rotate(0.6deg);
+    }
+    .hero-shot img { display: block; width: 100%; border-radius: 10px; }
+    section { padding: 44px 0; }
+    h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0 0 8px; letter-spacing: -0.2px; }
+    .section-lead { color: #666b6e; margin: 0 0 26px; max-width: 46rem; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      background: var(--white); border-radius: var(--radius); padding: 22px;
+      border: 1px solid #e8ebed; box-shadow: 0 4px 14px rgba(51, 50, 50, 0.04);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: #5d6265; font-size: 0.95rem; }
+    .card .ico {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 1.25rem; margin-bottom: 12px; background: rgba(154, 188, 167, 0.25);
+    }
+    .card .ico.blush { background: rgba(247, 178, 173, 0.32); }
+    .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    figure {
+      margin: 0; background: var(--white); border-radius: var(--radius); overflow: hidden;
+      border: 1px solid #e8ebed; box-shadow: 0 6px 18px rgba(51, 50, 50, 0.06);
+    }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { padding: 12px 16px 14px; font-size: 0.92rem; color: #55595c; }
+    figcaption strong { color: var(--graphite); }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: step; }
+    .step {
+      background: var(--white); border: 1px solid #e8ebed; border-radius: var(--radius);
+      padding: 20px 18px;
+    }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      display: inline-grid; place-items: center; width: 30px; height: 30px;
+      border-radius: 50%; background: var(--graphite); color: #fff; font-weight: 700; font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .step h3 { margin: 0 0 4px; font-size: 0.98rem; }
+    .step p { margin: 0; font-size: 0.9rem; color: #5d6265; }
+    .stack { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .chip {
+      background: var(--white); border: 1px solid #dfe3e5; border-radius: 999px;
+      padding: 6px 14px; font-size: 0.86rem; color: #4b5053;
+    }
+    .cta {
+      background: var(--graphite); color: #fff; border-radius: calc(var(--radius) + 6px);
+      padding: 36px 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+    }
+    .cta h2 { margin: 0 0 6px; color: #fff; }
+    .cta p { margin: 0; color: #d9dcdc; max-width: 38rem; }
+    .cta .btn-light { background: #fff; color: var(--graphite); margin-left: auto; }
+    footer { padding: 28px 0 40px; color: #6b7073; font-size: 0.9rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    footer a { color: var(--graphite); }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+      .hero { padding-top: 40px; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      .steps { grid-template-columns: 1fr 1fr; }
+      .hero-shot { transform: none; }
+      header nav a.hide-mobile { display: none; }
+    }
+    @media (max-width: 560px) {
+      .cards, .gallery, .steps { grid-template-columns: 1fr; }
+      .cta .btn-light { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img src="frontend/static/images/logo-healthvision.png" alt="Logo HealthVision AI">
+      <span class="brand">HealthVision AI</span>
+      <nav>
+        <a class="hide-mobile" href="#functionalitati">Funcționalități</a>
+        <a class="hide-mobile" href="#capturi">Capturi</a>
+        <a class="hide-mobile" href="https://github.com/DanHioara01/healthvision-ai">GitHub</a>
+        <a class="btn btn-primary btn-small" href="https://healthvision-ai-niva.onrender.com">Deschide aplicația</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="badge">Proiect AI · Food-101 · MobileNetV2</span>
+          <h1>Vezi ce mănânci. Află ce conține.</h1>
+          <p class="lead">
+            HealthVision AI recunoaște preparatul dintr-o fotografie, arată valorile nutriționale
+            și ține jurnalul tău zilnic: calorii, macronutrienți și apă.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://healthvision-ai-niva.onrender.com">Deschide aplicația &rarr;</a>
+            <a class="btn btn-secondary" href="https://github.com/DanHioara01/healthvision-ai">Codul pe GitHub</a>
+          </div>
+          <p class="note">
+            Aplicația rulează pe un server Render. La prima deschidere după o pauză, pornirea poate dura până la un minut.
+          </p>
+        </div>
+        <div class="hero-shot">
+          <img src="docs/screenshots/03_scanner_result.png" alt="Ecranul de scanare HealthVision AI cu rezultatul recunoașterii">
+        </div>
+      </div>
+    </section>
+
+    <section id="functionalitati">
+      <div class="wrap">
+        <h2>Ce poate face aplicația</h2>
+        <p class="section-lead">Aplicație web pentru telefon și calculator: încarci o poză sau folosești una dintre mostre, iar rezultatul ajunge direct în jurnalul zilei.</p>
+        <div class="cards">
+          <div class="card">
+            <div class="ico">📷</div>
+            <h3>Scanare cu AI</h3>
+            <p>Foto din galerie, din cameră sau mostre gata pregătite. Primești primele 3 sugestii și un prag de încredere de 60%.</p>
+          </div>
+          <div class="card">
+            <div class="ico blush">📊</div>
+            <h3>Valori nutriționale</h3>
+            <p>Calorii, proteine, carbohidrați și grăsimi pentru 101 alimente din Food-101, cu porție estimată.</p>
+          </div>
+          <div class="card">
+            <div class="ico">📝</div>
+            <h3>Jurnal zilnic</h3>
+            <p>Salvezi masa în jurnal, urmărești aportul de apă și vezi cât ai consumat față de ținta zilei.</p>
+          </div>
+          <div class="card">
+            <div class="ico blush">📈</div>
+            <h3>Statistici</h3>
+            <p>Grafice pe ultimele 7 zile și pe luni, istoric pe zile și încrederea medie a modelului.</p>
+          </div>
+          <div class="card">
+            <div class="ico">🥗</div>
+            <h3>Catalog de alimente</h3>
+            <p>101 clase Food-101 cu date nutriționale, căutare și posibilitatea de a adăuga alimente noi.</p>
+          </div>
+          <div class="card">
+            <div class="ico blush">🤖</div>
+            <h3>Antrenare și evaluare</h3>
+            <p>MobileNetV2 cu transfer learning și fine-tuning, evaluare, Grad-CAM, analiza erorilor și notebook Colab cu reluare după deconectare.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capturi">
+      <div class="wrap">
+        <h2>Capturi din aplicație</h2>
+        <p class="section-lead">Ecranele principale ale aplicației web.</p>
+        <div class="gallery">
+          <figure>
+            <img src="docs/screenshots/01_home_dashboard.png" alt="Dashboard zilnic" loading="lazy">
+            <figcaption><strong>Dashboard zilnic.</strong> Calorii, macronutrienți, apă și mesele planificate.</figcaption>
+          </figure>
+          <figure>
+            <img src="docs/screenshots/03_scanner_result.png" alt="Rezultatul scanării" loading="lazy">
+            <figcaption><strong>Rezultatul scanării.</strong> Alimentul detectat, încrederea modelului și porția estimată.</figcaption>
+          </figure>
+          <figure>
+            <img src="docs/screenshots/04_scanner_low_confidence.png" alt="Încredere mică la scanare" loading="lazy">
+            <figcaption><strong>Încredere mică.</strong> Când scorul e sub prag, aplicația cere alegerea corectă din sugestii.</figcaption>
+          </figure>
+          <figure>
+            <img src="docs/screenshots/02_home_journal.png" alt="Jurnalul zilei" loading="lazy">
+            <figcaption><strong>Jurnalul zilei.</strong> Mesele salvate, cu încrederea și modelul folosit pentru fiecare.</figcaption>
+          </figure>
+          <figure>
+            <img src="docs/screenshots/05_statistics.png" alt="Statistici săptămânale" loading="lazy">
+            <figcaption><strong>Statistici.</strong> Aport pe zile și pe luni, plus istoricul înregistrărilor.</figcaption>
+          </figure>
+          <figure>
+            <img src="docs/screenshots/06_food_catalog_101.png" alt="Catalogul cu 101 alimente" loading="lazy">
+            <figcaption><strong>Catalogul.</strong> Cele 101 clase Food-101 cu date nutriționale la 100 g.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Cum funcționează</h2>
+        <p class="section-lead">De la poză la masa salvată în jurnal, în patru pași.</p>
+        <div class="steps">
+          <div class="step">
+            <h3>Poza</h3>
+            <p>Încarci o fotografie sau alegi o mostră din aplicație.</p>
+          </div>
+          <div class="step">
+            <h3>Recunoașterea</h3>
+            <p>Modelul estimează preparatul și întoarce primele 3 sugestii cu scor de încredere.</p>
+          </div>
+          <div class="step">
+            <h3>Nutriția</h3>
+            <p>Aplicația caută alimentul în baza de date și calculează valorile pentru porție.</p>
+          </div>
+          <div class="step">
+            <h3>Jurnalul</h3>
+            <p>Salvezi masa în jurnalul zilei, iar statisticile se actualizează imediat.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <span class="chip">Flask (REST API)</span>
+          <span class="chip">SQLite</span>
+          <span class="chip">MobileNetV2 · Food-101</span>
+          <span class="chip">TensorFlow / Keras pe Colab</span>
+          <span class="chip">Groq Vision</span>
+          <span class="chip">HTML / CSS / JS</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta">
+          <div>
+            <h2>Deschide aplicația</h2>
+            <p>Nu trebuie să instalezi nimic. Aplicația se deschide direct în browser, pe calculator sau pe telefon.</p>
+          </div>
+          <a class="btn btn-light" href="https://healthvision-ai-niva.onrender.com">Intră în aplicație &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>HealthVision AI · Proiect de inteligență artificială</span>
+      <span>
+        <a href="https://github.com/DanHioara01/healthvision-ai">GitHub</a> ·
+        <a href="https://github.com/DanHioara01/healthvision-ai/blob/main/docs/report.md">Documentație</a> ·
+        <a href="https://healthvision-ai-niva.onrender.com">Aplicația live</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>
