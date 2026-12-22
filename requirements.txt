@@ -1,8 +1,17 @@
+# Web application (runs on Python 3.11+)
 Flask>=3.0.0
 numpy>=1.26.0
 Pillow>=10.0.0
 requests>=2.31.0
 gunicorn>=21.2.0
 psycopg[binary]>=3.1.0
-# Optional TensorFlow MobileNetV2 (supported on Python 3.10-3.12):
+
+# Local inference fallback (Food-101 model when TensorFlow is not installed)
+torch>=2.2.0
+transformers>=4.40.0
+
+# ML experiments (Sarcina 2-7), install on Python 3.10-3.12 / Google Colab GPU:
 # tensorflow>=2.15.0
+# tensorflow-datasets>=4.9.0
+# scikit-learn>=1.3.0
+# matplotlib>=3.8.0

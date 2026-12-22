@@ -1,5 +1,13 @@
 .venv/
+.venv*/
 __pycache__/
 *.pyc
 .env
 healthvision.db
+data/food-101/
+data/food-101.tar.gz
+data/splits/
+experiments/smoke/
+experiments/smoke_eval/
+experiments/smoke_errors/
+.pytest_cache/
