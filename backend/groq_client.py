@@ -92,9 +92,12 @@ def analyze_food_image(
     data_uri = _encode_image_base64(image_bytes)
     catalog_hint = ""
     if available_foods:
+        # The full catalog keeps the name match correct; a truncated list made the
+        # model pick whatever catalog item came first (a pizza became beef carpaccio).
         catalog_hint = (
-            " If the food matches one of these catalog items, use its exact name: "
-            + ", ".join(available_foods[:30])
+            " If the food clearly matches one of these catalog items, use its exact name;"
+            " otherwise use the usual English food name: "
+            + ", ".join(available_foods)
             + "."
         )
 
