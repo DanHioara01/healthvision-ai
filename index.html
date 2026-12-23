@@ -35,8 +35,7 @@
       border-bottom: 1px solid #e6e8ea;
     }
     header .wrap { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
-    header img { width: 40px; height: 40px; border-radius: 12px; }
-    header .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.2px; }
+    header .logo { display: block; height: 30px; width: auto; }
     header nav { margin-left: auto; display: flex; gap: 8px; align-items: center; }
     header nav a { color: var(--graphite); text-decoration: none; font-size: 0.92rem; padding: 8px 10px; border-radius: 10px; }
     header nav a:hover { background: #ecefef; }
@@ -126,6 +125,7 @@
       .steps { grid-template-columns: 1fr 1fr; }
       .hero-shot { transform: none; }
       header nav a.hide-mobile { display: none; }
+      header .logo { height: 24px; }
     }
     @media (max-width: 560px) {
       .cards, .gallery, .steps { grid-template-columns: 1fr; }
@@ -136,8 +136,9 @@
 <body>
   <header>
     <div class="wrap">
-      <img src="frontend/static/images/logo-healthvision.png" alt="Logo HealthVision AI">
-      <span class="brand">HealthVision AI</span>
+      <a href="#" aria-label="HealthVision AI" style="display:inline-flex;align-items:center;">
+        <img class="logo" src="frontend/static/images/logo-healthvision.png" alt="HealthVision AI">
+      </a>
       <nav>
         <a class="hide-mobile" href="#functionalitati">Funcționalități</a>
         <a class="hide-mobile" href="#capturi">Capturi</a>
